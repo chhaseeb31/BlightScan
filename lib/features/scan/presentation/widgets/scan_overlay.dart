@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:blightscan/core/localization/app_text.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../core/constants/app_text_styles.dart';
 
 class ScanOverlay extends StatefulWidget {
@@ -17,7 +19,8 @@ class ScanOverlay extends StatefulWidget {
   State<ScanOverlay> createState() => _ScanOverlayState();
 }
 
-class _ScanOverlayState extends State<ScanOverlay> with SingleTickerProviderStateMixin {
+class _ScanOverlayState extends State<ScanOverlay>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _animation;
 
@@ -29,9 +32,10 @@ class _ScanOverlayState extends State<ScanOverlay> with SingleTickerProviderStat
       duration: const Duration(milliseconds: 2000),
     )..repeat(reverse: true);
 
-    _animation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+    _animation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
   @override
@@ -43,7 +47,7 @@ class _ScanOverlayState extends State<ScanOverlay> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    
+
     return Stack(
       children: [
         // Cutout background
@@ -57,7 +61,7 @@ class _ScanOverlayState extends State<ScanOverlay> with SingleTickerProviderStat
             child: const SizedBox.expand(),
           ),
         ),
-        
+
         // Frame Brackets
         Positioned.fromRect(
           rect: widget.frameRect,
@@ -75,7 +79,7 @@ class _ScanOverlayState extends State<ScanOverlay> with SingleTickerProviderStat
                   ),
                 ),
               ),
-              
+
               // Animated Scan Line
               SizedBox(
                 width: widget.frameRect.width,
@@ -95,7 +99,9 @@ class _ScanOverlayState extends State<ScanOverlay> with SingleTickerProviderStat
                             decoration: BoxDecoration(
                               boxShadow: [
                                 BoxShadow(
-                                  color: widget.accentColor.withValues(alpha: 0.6),
+                                  color: widget.accentColor.withValues(
+                                    alpha: 0.6,
+                                  ),
                                   blurRadius: 10,
                                   spreadRadius: 2,
                                 ),
@@ -115,19 +121,22 @@ class _ScanOverlayState extends State<ScanOverlay> with SingleTickerProviderStat
                   ),
                 ),
               ),
-              
+
               // Hint Text
               Positioned(
                 bottom: -75,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surface.withValues(alpha: 0.5),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Text(
+                  child: AppText(
                     'Align tomato leaf here',
-                    style: AppTextStyles.labelSmall.copyWith(
+                    style: AppTypography(context).labelSmall.copyWith(
                       color: theme.colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
                     ),
@@ -157,7 +166,10 @@ class _ScanCutoutPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..color = overlayColor;
     final outerRect = Rect.fromLTWH(0, 0, size.width, size.height);
-    final cutoutRRect = RRect.fromRectAndRadius(frameRect, Radius.circular(borderRadius));
+    final cutoutRRect = RRect.fromRectAndRadius(
+      frameRect,
+      Radius.circular(borderRadius),
+    );
 
     final path = Path()
       ..addRect(outerRect)
@@ -191,36 +203,45 @@ class _ScannerBracketPainter extends CustomPainter {
 
     // TL
     canvas.drawPath(
-        Path()
-          ..moveTo(0, length)
-          ..lineTo(0, radius)
-          ..quadraticBezierTo(0, 0, radius, 0)
-          ..lineTo(length, 0),
-        paint);
+      Path()
+        ..moveTo(0, length)
+        ..lineTo(0, radius)
+        ..quadraticBezierTo(0, 0, radius, 0)
+        ..lineTo(length, 0),
+      paint,
+    );
     // TR
     canvas.drawPath(
-        Path()
-          ..moveTo(size.width - length, 0)
-          ..lineTo(size.width - radius, 0)
-          ..quadraticBezierTo(size.width, 0, size.width, radius)
-          ..lineTo(size.width, length),
-        paint);
+      Path()
+        ..moveTo(size.width - length, 0)
+        ..lineTo(size.width - radius, 0)
+        ..quadraticBezierTo(size.width, 0, size.width, radius)
+        ..lineTo(size.width, length),
+      paint,
+    );
     // BL
     canvas.drawPath(
-        Path()
-          ..moveTo(0, size.height - length)
-          ..lineTo(0, size.height - radius)
-          ..quadraticBezierTo(0, size.height, radius, size.height)
-          ..lineTo(length, size.height),
-        paint);
+      Path()
+        ..moveTo(0, size.height - length)
+        ..lineTo(0, size.height - radius)
+        ..quadraticBezierTo(0, size.height, radius, size.height)
+        ..lineTo(length, size.height),
+      paint,
+    );
     // BR
     canvas.drawPath(
-        Path()
-          ..moveTo(size.width - length, size.height)
-          ..lineTo(size.width - radius, size.height)
-          ..quadraticBezierTo(size.width, size.height, size.width, size.height - radius)
-          ..lineTo(size.width, size.height - length),
-        paint);
+      Path()
+        ..moveTo(size.width - length, size.height)
+        ..lineTo(size.width - radius, size.height)
+        ..quadraticBezierTo(
+          size.width,
+          size.height,
+          size.width,
+          size.height - radius,
+        )
+        ..lineTo(size.width, size.height - length),
+      paint,
+    );
   }
 
   @override

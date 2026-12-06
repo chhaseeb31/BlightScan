@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:blightscan/core/localization/app_text.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
 import '../constants/app_text_styles.dart';
@@ -29,10 +31,7 @@ class QualityIndicator extends StatelessWidget {
       decoration: BoxDecoration(
         color: _backgroundColor.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: _borderColor,
-          width: 1,
-        ),
+        border: Border.all(color: _borderColor, width: 1),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -47,12 +46,10 @@ class QualityIndicator extends StatelessWidget {
           ),
           if (showLabel) ...[
             const SizedBox(width: 8),
-            Text(
+            AppText(
               _labelText,
-              style: AppTextStyles.labelSmall.copyWith(
-                color: _textColor,
-                fontWeight: FontWeight.w600,
-              ),
+              style: AppTypography(context).labelSmall
+                  .copyWith(color: _textColor, fontWeight: FontWeight.w600),
             ),
           ],
         ],
@@ -135,9 +132,7 @@ class QualitySuggestionsPanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.error.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.error.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,9 +146,9 @@ class QualitySuggestionsPanel extends StatelessWidget {
                 size: 20,
               ),
               const SizedBox(width: 8),
-              Text(
+              AppText(
                 'How to improve',
-                style: AppTextStyles.titleSmall.copyWith(
+                style: AppTypography(context).titleSmall.copyWith(
                   color: AppColors.error,
                   fontWeight: FontWeight.w600,
                 ),
@@ -161,28 +156,29 @@ class QualitySuggestionsPanel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          ...suggestions.map((suggestion) => Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      Icons.check_circle_outline,
-                      color: AppColors.textSecondary,
-                      size: 16,
+          ...suggestions.map(
+            (suggestion) => Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.check_circle_outline,
+                    color: AppPalette(context).textSecondary,
+                    size: 16,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: AppText(
+                      suggestion,
+                      style: AppTypography(context).bodySmall
+                          .copyWith(color: AppPalette(context).textSecondary),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        suggestion,
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              )),
+                  ),
+                ],
+              ),
+            ),
+          ),
           if (onRetake != null) ...[
             const SizedBox(height: AppSpacing.md),
             SizedBox(
@@ -190,7 +186,7 @@ class QualitySuggestionsPanel extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onRetake,
                 icon: const Icon(Icons.camera_alt_outlined, size: 18),
-                label: const Text('Retake Photo'),
+                label: const AppText('Retake Photo'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.error,
                   side: const BorderSide(color: AppColors.error),
@@ -223,7 +219,7 @@ class QualityMetricsDisplay extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppPalette(context).surface,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
@@ -236,20 +232,19 @@ class QualityMetricsDisplay extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          AppText(
             'Quality Details',
-            style: AppTextStyles.titleSmall.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+            style: AppTypography(context).titleSmall
+                .copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: AppSpacing.md),
-          ...metrics.map((metric) => _buildMetricRow(metric)),
+          ...metrics.map((metric) => _buildMetricRow(context, metric)),
         ],
       ),
     );
   }
 
-  Widget _buildMetricRow(QualityMetric metric) {
+  Widget _buildMetricRow(BuildContext context, QualityMetric metric) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: Row(
@@ -272,16 +267,15 @@ class QualityMetricsDisplay extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   _formatName(metric.name),
-                  style: AppTextStyles.bodySmall.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
+                  style: AppTypography(context).bodySmall
+                      .copyWith(fontWeight: FontWeight.w500),
                 ),
-                Text(
+                AppText(
                   metric.message,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                  style: AppTypography(context).bodySmall.copyWith(
+                    color: AppPalette(context).textSecondary,
                     fontSize: 11,
                   ),
                 ),
@@ -353,9 +347,10 @@ class _AnimatedQualityIndicatorState extends State<AnimatedQualityIndicator>
       vsync: this,
     );
 
-    _animation = Tween<double>(begin: 0.8, end: 1.2).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+    _animation = Tween<double>(
+      begin: 0.8,
+      end: 1.2,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
 
     if (widget.level == ImageQualityLevel.poor) {
       _controller.repeat(reverse: true);

@@ -1,24 +1,33 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:http/http.dart' as http;
 
 /// Shared unsigned image uploader. No Cloudinary API secret belongs in the app.
 class CloudinaryService {
+  // The public parameter avoids exposing the private field name to callers.
+  // ignore: prefer_initializing_formals
   CloudinaryService({http.Client? client}) : _client = client;
   final http.Client? _client;
-  static final uploadEndpoint =
-      Uri.parse('https://api.cloudinary.com/v1_1/nppmhtyz/image/upload');
+  static final uploadEndpoint = Uri.parse(
+    'https://api.cloudinary.com/v1_1/nppmhtyz/image/upload',
+  );
   static const uploadPreset = 'jloxzriq';
 
-  Future<String?> uploadImage(File imageFile) async {
+  Future<String?> uploadImage(File imageFile, {String? folder}) async {
     final client = _client ?? http.Client();
     try {
-      if (!await imageFile.exists() || await imageFile.length() == 0)
+      if (!await imageFile.exists() || await imageFile.length() == 0) {
         return null;
+      }
       final request = http.MultipartRequest('POST', uploadEndpoint)
         ..fields['upload_preset'] = uploadPreset
         ..files.add(await http.MultipartFile.fromPath('file', imageFile.path));
+      final safeFolder = folder?.trim();
+      if (safeFolder != null && safeFolder.isNotEmpty) {
+        request.fields['folder'] = safeFolder;
+      }
       final response = await client
           .send(request)
           .then(http.Response.fromStream)

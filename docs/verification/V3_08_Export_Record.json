@@ -1,0 +1,12 @@
+{
+  "step": "V3-08",
+  "finished_pakistan": "2026-12-03T20:25:57+05:00",
+  "model_file": "/content/drive/MyDrive/Tomato_FYP/model_runs/BlightScan_ModelV3/v3_08_internal_demo_export/blightscan_v3_demo_float32.tflite",
+  "patch_package": "/content/drive/MyDrive/Tomato_FYP/model_runs/BlightScan_ModelV3/v3_08_internal_demo_export/BlightScan_V3_Internal_Demo_Flutter_Patch.zip",
+  "model_sha256": "c2363ded7782920b0af5793cde1b53d4fbea8189e43eac6cf72ea8a69b9e02a2",
+  "max_parity_error": 2.5331974029541016e-06,
+  "baseline_validation_status": "EXPERIMENTAL_ONLY__DO_NOT_REPLACE_APP",
+  "purpose": "Android FYP internal demo only, not production diagnosis",
+  "test_or_expert_evaluation": false,
+  "device_test": false
+}

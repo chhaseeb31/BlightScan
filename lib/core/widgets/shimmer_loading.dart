@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:blightscan/core/localization/app_text.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// ShimmerLoading - Premium skeleton loading with shimmer effect
 /// Provides elegant loading states for lists, cards, and content areas
@@ -33,9 +34,10 @@ class _ShimmerLoadingState extends State<ShimmerLoading>
       vsync: this,
     )..repeat();
 
-    _animation = Tween<double>(begin: -2, end: 2).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+    _animation = Tween<double>(
+      begin: -2,
+      end: 2,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
   @override
@@ -59,18 +61,10 @@ class _ShimmerLoadingState extends State<ShimmerLoading>
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(widget.borderRadius),
             gradient: LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [
-                baseColor,
-                highlightColor,
-                baseColor,
-              ],
-              stops: [
-                0.0,
-                0.5 + _animation.value * 0.25,
-                1.0,
-              ],
+              begin: AlignmentDirectional.centerStart,
+              end: AlignmentDirectional.centerEnd,
+              colors: [baseColor, highlightColor, baseColor],
+              stops: [0.0, 0.5 + _animation.value * 0.25, 1.0],
             ),
           ),
           child: widget.child,
@@ -108,11 +102,7 @@ class ShimmerCard extends StatelessWidget {
   final double? width;
   final double height;
 
-  const ShimmerCard({
-    super.key,
-    this.width,
-    this.height = 120,
-  });
+  const ShimmerCard({super.key, this.width, this.height = 120});
 
   @override
   Widget build(BuildContext context) {
@@ -186,18 +176,11 @@ class ShimmerText extends StatelessWidget {
 class ShimmerCircle extends StatelessWidget {
   final double size;
 
-  const ShimmerCircle({
-    super.key,
-    this.size = 50,
-  });
+  const ShimmerCircle({super.key, this.size = 50});
 
   @override
   Widget build(BuildContext context) {
-    return ShimmerLoading(
-      width: size,
-      height: size,
-      borderRadius: size / 2,
-    );
+    return ShimmerLoading(width: size, height: size, borderRadius: size / 2);
   }
 }
 
@@ -235,7 +218,7 @@ class LoadingOverlay extends StatelessWidget {
                     const CircularProgressIndicator(),
                     if (message != null) ...[
                       const SizedBox(height: 16),
-                      Text(message!),
+                      AppText(message!),
                     ],
                   ],
                 ),

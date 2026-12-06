@@ -1,6 +1,10 @@
+import '../../../../core/widgets/app_feedback.dart';
+
+import 'package:blightscan/core/localization/app_text.dart';
+
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -27,7 +31,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ScanHistoryService>().loadScans();
+      if (mounted) _reload();
     });
   }
 
@@ -38,23 +42,35 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Future<void> _reload() async {
-    await context.read<ScanHistoryService>().loadScans();
+    try {
+      await context.read<ScanHistoryService>().loadScans();
+    } catch (_) {
+      if (mounted) {
+        showAppFeedback(
+          context,
+          'Could not refresh history.',
+          FeedbackKind.error,
+        );
+      }
+    }
   }
 
-  Future<void> _delete(ScanHistoryRecord record) async {
+  Future<bool> _delete(ScanHistoryRecord record) async {
     try {
       await context.read<ScanHistoryService>().deleteScan(record.id);
     } catch (_) {
-      if (mounted)
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text(
-                'Could not delete this scan. Check your connection and try again.')));
-      return;
+      if (mounted) {
+        showAppFeedback(
+          context,
+          'Could not delete this scan. Check your connection and try again.',
+          FeedbackKind.error,
+        );
+      }
+      return false;
     }
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Scan deleted.')),
-    );
+    if (!mounted) return true;
+    showAppFeedback(context, 'Scan deleted.', FeedbackKind.success);
+    return true;
   }
 
   @override
@@ -62,10 +78,54 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final service = context.watch<ScanHistoryService>();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppPalette(context).background,
       appBar: const GSAppBar(title: 'Scan History'),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppPalette(context).primarySurface,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppText(
+                    'Your crop journal',
+                    style: AppTypography(context).headlineMedium,
+                  ),
+                  const SizedBox(height: 6),
+                  const AppText('Track every leaf, notice every change.'),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
+                    children: [
+                      Chip(
+                        avatar: const Icon(Icons.eco_outlined, size: 18),
+                        label: AppText(
+                          '${tr(context, 'Total scans')}: ${service.scans.length}',
+                        ),
+                      ),
+                      Chip(
+                        avatar: const Icon(
+                          Icons.check_circle_outline,
+                          size: 18,
+                        ),
+                        label: AppText(
+                          '${tr(context, 'Healthy')}: ${service.scans.where((s) => s.isHealthy).length}',
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.pageHorizontal,
@@ -80,7 +140,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           Expanded(
             child: Builder(
               builder: (context) {
-                if (service.isLoading) {
+                if (service.isLoading && service.scans.isEmpty) {
                   return const Center(child: CircularProgressIndicator());
                 }
 
@@ -89,12 +149,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   if (query.isEmpty) return true;
                   return item.diseaseName.toLowerCase().contains(query) ||
                       item.status.toLowerCase().contains(query) ||
-                      item.cropName.toLowerCase().contains(query);
+                      item.cropName.toLowerCase().contains(query) ||
+                      tr(context, item.diseaseName).contains(query) ||
+                      item.createdAt.toIso8601String().contains(query);
                 }).toList();
 
+                if (records.isEmpty && query.isNotEmpty) {
+                  return Center(
+                    child: TextButton(
+                      onPressed: () => setState(_searchController.clear),
+                      child: const AppText('No matching scans. Clear search'),
+                    ),
+                  );
+                }
                 if (records.isEmpty) {
                   return _EmptyState(
-                      onStart: () => context.push(AppRoutes.scan));
+                    onStart: () => context.push(AppRoutes.scan),
+                  );
                 }
 
                 final grouped = _groupByDate(records);
@@ -139,11 +210,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
     for (final date in keys) {
       rows.add(_DateHeader(label: _formatDateLabel(date)));
       for (final item in grouped[date]!) {
-        rows.add(_HistoryTile(
-          key: ValueKey('history-${item.id}'),
-          item: item,
-          onDelete: () => _delete(item),
-        ));
+        rows.add(
+          _HistoryTile(
+            key: ValueKey('history-${item.id}'),
+            item: item,
+            onDelete: () => _delete(item),
+          ),
+        );
       }
     }
     rows.add(const SizedBox(height: AppSpacing.massive));
@@ -172,7 +245,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       'Sep',
       'Oct',
       'Nov',
-      'Dec'
+      'Dec',
     ];
     return names[month - 1];
   }
@@ -189,13 +262,17 @@ class _DateHeader extends StatelessWidget {
       padding: const EdgeInsets.only(top: AppSpacing.lg, bottom: AppSpacing.md),
       child: Row(
         children: [
-          Text(label,
-              style: AppTextStyles.labelMedium.copyWith(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w600,
-              )),
+          AppText(
+            label,
+            style: AppTypography(context).labelMedium.copyWith(
+              color: AppPalette(context).textSecondary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           const SizedBox(width: 12),
-          Expanded(child: Container(height: 1, color: AppColors.border)),
+          Expanded(
+            child: Container(height: 1, color: AppPalette(context).border),
+          ),
         ],
       ),
     );
@@ -204,17 +281,18 @@ class _DateHeader extends StatelessWidget {
 
 class _HistoryTile extends StatelessWidget {
   final ScanHistoryRecord item;
-  final VoidCallback onDelete;
+  final Future<bool> Function() onDelete;
 
-  const _HistoryTile({
-    super.key,
-    required this.item,
-    required this.onDelete,
-  });
+  const _HistoryTile({super.key, required this.item, required this.onDelete});
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = _statusColor(item.status, item.severity);
+    final palette = AppPalette(context);
+    final statusColor = item.isHealthy
+        ? palette.primaryDark
+        : item.status.toLowerCase() == 'diseased'
+        ? Theme.of(context).colorScheme.error
+        : palette.textSecondary;
 
     return Dismissible(
       key: ValueKey('dismiss-${item.id}'),
@@ -223,40 +301,42 @@ class _HistoryTile extends StatelessWidget {
         final shouldDelete = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Delete scan?'),
-            content: const Text('This scan will be removed from history.'),
+            title: const AppText('Delete scan?'),
+            content: const AppText('This scan will be removed from history.'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
+                child: const AppText('Cancel'),
               ),
               ElevatedButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('Delete'),
+                child: const AppText('Delete'),
               ),
             ],
           ),
         );
-        return shouldDelete ?? false;
+        if (shouldDelete == true) await onDelete();
+        return false;
       },
-      onDismissed: (_) => onDelete(),
       background: Container(
         margin: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         decoration: BoxDecoration(
           color: AppColors.error.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 20),
+        alignment: AlignmentDirectional.centerEnd,
+        padding: const EdgeInsetsDirectional.only(end: 20),
         child: const Icon(Icons.delete_outline, color: AppColors.error),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppPalette(context).surface,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
+            border: Border.all(
+              color: AppPalette(context).border.withValues(alpha: 0.6),
+            ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.03),
@@ -276,9 +356,7 @@ class _HistoryTile extends StatelessWidget {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(AppRadius.md),
                     child: _HistoryImage(
-                      path: item.imageUrl.isNotEmpty
-                          ? item.imageUrl
-                          : item.imagePath,
+                      path: item.displayImage,
                       statusColor: statusColor,
                     ),
                   ),
@@ -287,53 +365,89 @@ class _HistoryTile extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                item.diseaseName,
-                                style: AppTextStyles.titleSmall.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            _StatusChip(
-                              label: item.status,
-                              color: statusColor,
-                            ),
-                          ],
+                        AppText(
+                          item.diseaseName,
+                          style: AppTypography(context).titleSmall
+                              .copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        _StatusChip(
+                          label: item.status.toLowerCase() == 'diseased'
+                              ? 'Suspected'
+                              : item.status,
+                          color: statusColor,
                         ),
                         const SizedBox(height: 6),
-                        Text(
-                          '${(item.confidenceScore * 100).toInt()}% confidence • ${item.cropName}',
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                        AppText(
+                          '${tr(context, 'Model score')} · ${(item.confidenceScore * 100).round()}% · ${tr(context, item.cropName)}',
+                          style: AppTypography(context).bodySmall.copyWith(
+                            color: AppPalette(context).textSecondary,
                           ),
                         ),
-                        if (!item.synced)
-                          const Text('Saved locally · refresh to sync',
-                              style: TextStyle(
-                                  color: AppColors.warning, fontSize: 11)),
+                        if (item.isDemo)
+                          const AppText(
+                            'Sample result — not a diagnosis',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        if (!item.synced) const AppText('Saved on this device'),
+                        if (!item.synced &&
+                            !item.isDemo &&
+                            item.userId != 'guest')
+                          TextButton(
+                            onPressed:
+                                context.watch<ScanHistoryService>().syncing(
+                                  item.id,
+                                )
+                                ? null
+                                : () async {
+                                    final service = context
+                                        .read<ScanHistoryService>();
+                                    bool uploaded;
+                                    try {
+                                      uploaded = await service.uploadScan(item);
+                                    } catch (_) {
+                                      uploaded = false;
+                                    }
+                                    if (context.mounted) {
+                                      showAppFeedback(
+                                        context,
+                                        uploaded ? 'Scan uploaded' : 'Upload failed. Your local scan is safe.',
+                                        uploaded
+                                            ? FeedbackKind.success
+                                            : FeedbackKind.warning,
+                                      );
+                                    }
+                                  },
+                            child: const AppText('Upload photo and result'),
+                          ),
                         if (item.treatmentPlan.isNotEmpty) ...[
                           const SizedBox(height: 8),
-                          Text('Treatment plan',
-                              style: AppTextStyles.titleSmall),
-                          Text(item.treatmentPlan.join('\n'),
-                              style: AppTextStyles.bodySmall),
+                          AppText(
+                            'Treatment plan',
+                            style: AppTypography(context).titleSmall,
+                          ),
+                          AppText(
+                            item.treatmentPlan
+                                .map((line) => tr(context, line))
+                                .join('\n'),
+                            style: AppTypography(context).bodySmall,
+                          ),
                         ],
                         const SizedBox(height: 4),
-                        Text(
+                        AppText(
                           _formatTime(item.createdAt),
-                          style: AppTextStyles.labelSmall.copyWith(
-                            color: AppColors.textTertiary,
+                          style: AppTypography(context).labelSmall.copyWith(
+                            color: AppPalette(context).textTertiary,
                           ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
-                  const Icon(Icons.chevron_right_rounded,
-                      color: AppColors.iconDefault, size: 20),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppPalette(context).iconDefault,
+                    size: 20,
+                  ),
                 ],
               ),
             ),
@@ -343,19 +457,10 @@ class _HistoryTile extends StatelessWidget {
     );
   }
 
-  Color _statusColor(String status, String severity) {
-    if (status.toLowerCase() == 'healthy') return AppColors.success;
-    if (severity.toLowerCase() == 'moderate' ||
-        status.toLowerCase() == 'moderate' ||
-        status.toLowerCase() == 'warning') {
-      return AppColors.warning;
-    }
-    return AppColors.error;
-  }
-
   String _formatTime(DateTime date) {
-    final hour =
-        date.hour > 12 ? date.hour - 12 : (date.hour == 0 ? 12 : date.hour);
+    final hour = date.hour > 12
+        ? date.hour - 12
+        : (date.hour == 0 ? 12 : date.hour);
     final minute = date.minute.toString().padLeft(2, '0');
     final suffix = date.hour >= 12 ? 'PM' : 'AM';
     return '$hour:$minute $suffix';
@@ -371,12 +476,18 @@ class _HistoryImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (Uri.tryParse(path)?.scheme == 'https') {
-      return Image.network(path,
+      return Image.network(
+        path,
+        width: 72,
+        height: 72,
+        fit: BoxFit.cover,
+        cacheWidth: (72 * MediaQuery.devicePixelRatioOf(context)).round(),
+        errorBuilder: (_, __, ___) => const SizedBox(
           width: 72,
           height: 72,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const SizedBox(
-              width: 72, height: 72, child: Icon(Icons.broken_image_outlined)));
+          child: Icon(Icons.broken_image_outlined),
+        ),
+      );
     }
     final file = File(path);
     if (path.isNotEmpty && file.existsSync()) {
@@ -387,7 +498,6 @@ class _HistoryImage extends StatelessWidget {
         height: 72,
         fit: BoxFit.cover,
         cacheWidth: cacheSize,
-        cacheHeight: cacheSize,
       );
     }
     return Container(
@@ -417,19 +527,19 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding:
-          const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 3),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: 3,
+      ),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(AppRadius.chip),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
-      child: Text(
-        label.toUpperCase(),
-        style: AppTextStyles.labelSmall.copyWith(
-          color: color,
-          fontWeight: FontWeight.w700,
-        ),
+      child: AppText(
+        label,
+        style: AppTypography(context).labelSmall
+            .copyWith(color: color, fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -443,7 +553,7 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.pageHorizontal),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -454,13 +564,15 @@ class _EmptyState extends StatelessWidget {
               color: AppColors.primary,
             ),
             const SizedBox(height: AppSpacing.lg),
-            Text('No scan history yet',
-                style: AppTextStyles.headlineSmall,
-                textAlign: TextAlign.center),
+            AppText(
+              'No scan history yet',
+              style: AppTypography(context).headlineSmall,
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 6),
-            Text(
+            AppText(
               'Scan a tomato leaf to save your first diagnosis.',
-              style: AppTextStyles.bodySmall,
+              style: AppTypography(context).bodySmall,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppSpacing.xl),
@@ -475,9 +587,12 @@ class _EmptyState extends StatelessWidget {
                   ),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
-                child: Text('Start Scan', style: AppTextStyles.buttonText),
+                child: AppText(
+                  'Start Scan',
+                  style: AppTypography(context).buttonText,
+                ),
               ),
-            )
+            ),
           ],
         ),
       ),

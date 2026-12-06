@@ -1,0 +1,41 @@
+Current-session toolchain checks
+Fri Dec  4 05:00:54 UTC 2026
+Linux 6.18.64 x86_64
+openjdk version "21.0.12.1" 2026-08-18
+OpenJDK Runtime Environment (build 21.0.12.1+1-1-deb13u1-Debian)
+OpenJDK 64-Bit Server VM (build 21.0.12.1+1-1-deb13u1-Debian, mixed mode, sharing)
+$ flutter --version
+bash: line 1: flutter: command not found
+exit=127
+$ flutter pub get
+bash: line 1: flutter: command not found
+exit=127
+$ dart format --output=none --set-exit-if-changed lib test integration_test
+bash: line 1: dart: command not found
+exit=127
+$ flutter analyze
+bash: line 1: flutter: command not found
+exit=127
+$ flutter test
+bash: line 1: flutter: command not found
+exit=127
+$ flutter build apk --debug
+bash: line 1: flutter: command not found
+exit=127
+$ flutter build apk --release
+bash: line 1: flutter: command not found
+exit=127
+$ adb devices
+bash: line 1: adb: command not found
+exit=127
+$ python tool/reference_scores.py --parity-output parity.json
+Traceback (most recent call last):
+  File "/mnt/data/work/BlightScan/tool/reference_scores.py", line 11, in <module>
+    import tensorflow as tf
+ModuleNotFoundError: No module named 'tensorflow'
+exit=1
+$ curl -I --max-time 5 https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0curl: (6) Could not resolve host: storage.googleapis.com
+exit=6

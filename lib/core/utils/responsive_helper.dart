@@ -2,7 +2,7 @@
 /// Ensures pixel-perfect responsive design across all devices
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ResponsiveHelper {
   static late MediaQueryData _mediaQuery;
@@ -46,13 +46,13 @@ class ResponsiveHelper {
     final hScale = isTablet
         ? 1.2
         : isDesktop
-            ? 1.5
-            : 1.0;
+        ? 1.5
+        : 1.0;
     final vScale = isTablet
         ? 1.1
         : isDesktop
-            ? 1.3
-            : 1.0;
+        ? 1.3
+        : 1.0;
 
     return EdgeInsets.symmetric(
       horizontal: horizontal * hScale,
@@ -70,10 +70,11 @@ class ResponsiveHelper {
     final double constrainedMaxWidth = isTablet
         ? 800.0
         : isDesktop
-            ? 1200.0
-            : double.infinity;
-    final double finalMaxWidth =
-        maxWidth < constrainedMaxWidth ? maxWidth : constrainedMaxWidth;
+        ? 1200.0
+        : double.infinity;
+    final double finalMaxWidth = maxWidth < constrainedMaxWidth
+        ? maxWidth
+        : constrainedMaxWidth;
 
     return BoxConstraints(
       minWidth: minWidth,
@@ -122,7 +123,8 @@ class ResponsiveBuilder extends StatelessWidget {
   final WidgetBuilder? tabletBuilder;
   final WidgetBuilder? desktopBuilder;
 
-  const ResponsiveBuilder({super.key, 
+  const ResponsiveBuilder({
+    super.key,
     required this.phoneBuilder,
     this.tabletBuilder,
     this.desktopBuilder,
@@ -147,7 +149,8 @@ class ResponsiveConstrainedBox extends StatelessWidget {
   final Widget child;
   final double maxWidth;
 
-  const ResponsiveConstrainedBox({super.key, 
+  const ResponsiveConstrainedBox({
+    super.key,
     required this.child,
     this.maxWidth = 800,
   });
@@ -174,7 +177,8 @@ class ResponsiveGridView extends StatelessWidget {
   final double runSpacing;
   final EdgeInsets padding;
 
-  const ResponsiveGridView({super.key, 
+  const ResponsiveGridView({
+    super.key,
     required this.children,
     this.spacing = 12,
     this.runSpacing = 12,

@@ -1,6 +1,6 @@
 // lib/core/utils/app_routes.dart
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
@@ -62,6 +62,16 @@ class AppRoutes {
     login,
     signup,
     forgotPassword,
+    main,
+    profile,
+    notifications,
+    help,
+    about,
+    scan,
+    result,
+    '$result/detail',
+    history,
+    settings,
   };
 
   static const Set<String> _signedInRedirectRoutes = {
@@ -139,14 +149,16 @@ class AppRoutes {
           StatefulShellBranch(
             navigatorKey: shellNavigatorKeys[0],
             routes: [
-              GoRoute(path: main, builder: (_, __) => const HomeScreen())
+              GoRoute(path: main, builder: (_, __) => const HomeScreen()),
             ],
           ),
           StatefulShellBranch(
             navigatorKey: shellNavigatorKeys[1],
             routes: [
               GoRoute(
-                  path: community, builder: (_, __) => const CommunityScreen()),
+                path: community,
+                builder: (_, __) => const CommunityScreen(),
+              ),
             ],
           ),
           StatefulShellBranch(
@@ -176,16 +188,18 @@ class AppRoutes {
       GoRoute(
         path: result,
         builder: (context, state) {
-          final scanResult =
-              state.extra is ScanResult ? state.extra as ScanResult : null;
+          final scanResult = state.extra is ScanResult
+              ? state.extra as ScanResult
+              : null;
           return ResultScreen(scanResult: scanResult);
         },
         routes: [
           GoRoute(
             path: 'detail',
             builder: (context, state) {
-              final scanResult =
-                  state.extra is ScanResult ? state.extra as ScanResult : null;
+              final scanResult = state.extra is ScanResult
+                  ? state.extra as ScanResult
+                  : null;
               return TreatmentPlanScreen(scanResult: scanResult);
             },
           ),
@@ -217,15 +231,23 @@ class _RouteErrorScreen extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.error_outline_rounded,
-                    size: 64, color: AppColors.error),
+                const Icon(
+                  Icons.error_outline_rounded,
+                  size: 64,
+                  color: AppColors.error,
+                ),
                 const SizedBox(height: 16),
-                Text('Unable to load screen',
-                    style: AppTextStyles.headlineSmall),
+                Text(
+                  'Unable to load screen',
+                  style: AppTextStyles.headlineSmall,
+                ),
                 const SizedBox(height: 8),
-                Text('Please try again.',
-                    style: AppTextStyles.bodySmall
-                        .copyWith(color: AppColors.textSecondary)),
+                Text(
+                  'Please try again.',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
                 const SizedBox(height: 24),
                 ElevatedButton(
                   onPressed: () => context.go(AppRoutes.splash),

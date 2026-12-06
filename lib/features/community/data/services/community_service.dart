@@ -2,31 +2,57 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import '../../../../firebase_options.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/services/auth_session_service.dart';
+import '../../../../core/services/cloudinary_service.dart';
 import '../../domain/models/community_post.dart';
 
 class CommunityService extends ChangeNotifier {
   CommunityService({
     required this.authSession,
     http.Client? client,
-  }) : _client = client ?? http.Client();
+    CloudinaryService? imageStorage,
+    this.enableDemo = false,
+  }) : _client = client ?? http.Client(),
+       _imageStorage = imageStorage ?? CloudinaryService();
 
   static const String _communityCollection = 'community_posts';
 
   final AuthSessionService authSession;
+  final bool enableDemo;
+  final List<CommunityPost> _samples = [
+    CommunityPost(
+      id: 'demo_grower_1',
+      authorId: 'demo_grower',
+      authorName: 'Ayesha · Demo grower',
+      caption: 'A little care every morning. Keeping tomato leaves dry and giving plants space for fresh air.',
+      imageUrls: ['assets/images/home/tomatoes.png'],
+      createdAt: DateTime(2026, 11, 21),
+      likeCount: 18,
+    ),
+    CommunityPost(
+      id: 'demo_grower_2',
+      authorId: 'demo_grower',
+      authorName: 'Ali · Demo grower',
+      caption: 'My tomato journal: check the lower leaves, take a clear photo and keep a record of changes.',
+      imageUrls: [],
+      createdAt: DateTime(2026, 11, 20),
+      likeCount: 9,
+    ),
+  ];
   final http.Client _client;
+  final CloudinaryService _imageStorage;
 
   List<CommunityPost> _posts = [];
   bool _isLoading = false;
   String? _loadError;
   String? uploadError;
 
-  List<CommunityPost> get posts => List.unmodifiable(_posts);
+  List<CommunityPost> get posts =>
+      List.unmodifiable([..._posts, if (enableDemo) ..._samples]);
   bool get isLoading => _isLoading;
   String? get loadError => _loadError;
   bool get hasAuth =>
@@ -42,62 +68,36 @@ class CommunityService extends ChangeNotifier {
     if (!hasAuth) {
       uploadError = 'Please sign in before uploading a photo.';
       debugPrint(
-          '[CommunityService] uploadPostImage blocked: no authenticated user');
+        '[CommunityService] uploadPostImage blocked: no authenticated user',
+      );
       return null;
     }
 
     try {
       final token = await authSession.getValidIdToken();
       if (token == null) return null;
-      final bytes = await imageFile.readAsBytes();
-      if (bytes.isEmpty || bytes.length >= 10 * 1024 * 1024) {
+      final fileLength = await imageFile.length();
+      if (fileLength == 0 || fileLength >= 10 * 1024 * 1024) {
         uploadError = 'Choose a photo smaller than 10 MB.';
         return null;
       }
+      final bytes = await imageFile
+          .openRead(0, 8)
+          .fold<List<int>>(<int>[], (prefix, chunk) => prefix..addAll(chunk));
       final isPng = bytes.length > 4 && bytes[0] == 0x89 && bytes[1] == 0x50;
       final isJpeg = bytes.length > 3 && bytes[0] == 0xff && bytes[1] == 0xd8;
       if (!isPng && !isJpeg) {
         uploadError = 'Please choose a JPEG or PNG photo.';
         return null;
       }
-      final contentType = isPng ? 'image/png' : 'image/jpeg';
-      final name =
-          'community_posts/$_uid/${DateTime.now().microsecondsSinceEpoch}.${isPng ? 'png' : 'jpg'}';
-      final bucket = DefaultFirebaseOptions.currentPlatform.storageBucket!;
-      final boundary = 'blightscan_${DateTime.now().microsecondsSinceEpoch}';
-      final metadata = jsonEncode({'name': name, 'contentType': contentType});
-      final body = <int>[
-        ...utf8.encode(
-            '--$boundary\r\nContent-Type: application/json; charset=utf-8\r\n\r\n$metadata\r\n--$boundary\r\nContent-Type: $contentType\r\n\r\n'),
-        ...bytes,
-        ...utf8.encode('\r\n--$boundary--'),
-      ];
-      final response = await _client
-          .post(
-            Uri.https('firebasestorage.googleapis.com', '/v0/b/$bucket/o',
-                {'name': name}),
-            headers: {
-              'Authorization': 'Firebase $token',
-              'X-Goog-Upload-Protocol': 'multipart',
-              'Content-Type': 'multipart/related; boundary=$boundary',
-            },
-            body: body,
-          )
-          .timeout(const Duration(seconds: 60));
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        uploadError = response.statusCode == 404
-            ? 'Photo storage is not available yet. You can publish without a photo.'
-            : response.statusCode == 403
-                ? 'Photo upload access is unavailable. Please contact support.'
-                : 'Photo upload failed. Please try again.';
-        return null;
+      final url = await _imageStorage.uploadImage(
+        imageFile,
+        folder: 'community_posts/$_uid',
+      );
+      if (url == null) {
+        uploadError =
+            'Photo upload failed. Check your connection and try again.';
       }
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final downloadToken =
-          (data['downloadTokens'] as String? ?? '').split(',').first;
-      if (downloadToken.isEmpty) return null;
-      final url =
-          'https://firebasestorage.googleapis.com/v0/b/$bucket/o/${Uri.encodeComponent(name)}?alt=media&token=${Uri.encodeComponent(downloadToken)}';
       return url;
     } catch (error, stackTrace) {
       uploadError = 'Photo upload failed. Check your connection and try again.';
@@ -167,7 +167,8 @@ class CommunityService extends ChangeNotifier {
           : (decoded as Map).cast<String, dynamic>();
       final docs = body['documents'] as List<dynamic>? ?? [];
       debugPrint(
-          '[CommunityService] loadPosts documents received=${docs.length}');
+        '[CommunityService] loadPosts documents received=${docs.length}',
+      );
 
       _posts = docs
           .whereType<Map<String, dynamic>>()
@@ -199,7 +200,8 @@ class CommunityService extends ChangeNotifier {
     final token = await authSession.getValidIdToken();
     if (token == null || token.isEmpty) {
       debugPrint(
-          '[CommunityService] createPost blocked: no authenticated user');
+        '[CommunityService] createPost blocked: no authenticated user',
+      );
       return false;
     }
 
@@ -220,18 +222,19 @@ class CommunityService extends ChangeNotifier {
                 'caption': {'stringValue': caption},
                 'imageUrls': {
                   'arrayValue': {
-                    'values':
-                        imageUrls.map((url) => {'stringValue': url}).toList()
-                  }
+                    'values': imageUrls
+                        .map((url) => {'stringValue': url})
+                        .toList(),
+                  },
                 },
                 'createdAt': {'timestampValue': now.toIso8601String()},
                 'updatedAt': {'timestampValue': now.toIso8601String()},
                 'likeCount': {'integerValue': '0'},
                 'commentCount': {'integerValue': '0'},
                 'likedBy': {
-                  'arrayValue': {'values': []}
+                  'arrayValue': {'values': []},
                 },
-              }
+              },
             }),
           )
           .timeout(const Duration(seconds: 20));
@@ -265,10 +268,22 @@ class CommunityService extends ChangeNotifier {
   }
 
   Future<void> toggleLike(CommunityPost post) async {
+    if (post.id.startsWith('demo_')) {
+      final index = _samples.indexWhere((p) => p.id == post.id);
+      if (index < 0) return;
+      final liked = post.likedBy.contains(_uid);
+      _samples[index] = post.copyWith(
+        likeCount: post.likeCount + (liked ? -1 : 1),
+        likedBy: liked ? [] : [_uid],
+      );
+      notifyListeners();
+      return;
+    }
     final token = await authSession.getValidIdToken();
     if (token == null || token.isEmpty) {
       debugPrint(
-          '[CommunityService] toggleLike blocked: no authenticated user');
+        '[CommunityService] toggleLike blocked: no authenticated user',
+      );
       return;
     }
 
@@ -294,7 +309,7 @@ class CommunityService extends ChangeNotifier {
           .patch(
             _documentsUri('$_communityCollection/${post.id}', {
               // Without a mask, PATCH replaces the document and loses post fields.
-          'updateMask.fieldPaths': ['likedBy', 'likeCount'],
+              'updateMask.fieldPaths': ['likedBy', 'likeCount'],
               'currentDocument.exists': 'true',
             }),
             headers: _headers(token),
@@ -303,9 +318,10 @@ class CommunityService extends ChangeNotifier {
                 'likeCount': {'integerValue': '$newLikeCount'},
                 'likedBy': {
                   'arrayValue': {
-                    'values':
-                        newList.map((uid) => {'stringValue': uid}).toList(),
-                  }
+                    'values': newList
+                        .map((uid) => {'stringValue': uid})
+                        .toList(),
+                  },
                 },
               },
             }),
@@ -333,10 +349,12 @@ class CommunityService extends ChangeNotifier {
   }
 
   Future<List<CommunityComment>> getComments(String postId) async {
+    if (postId.startsWith('demo_')) return [];
     final token = await authSession.getValidIdToken();
     if (token == null || token.isEmpty) {
       debugPrint(
-          '[CommunityService] getComments blocked: no authenticated user');
+        '[CommunityService] getComments blocked: no authenticated user',
+      );
       return const [];
     }
 
@@ -375,10 +393,12 @@ class CommunityService extends ChangeNotifier {
   }
 
   Future<bool> addComment(String postId, String text) async {
+    if (postId.startsWith('demo_')) return false;
     final token = await authSession.getValidIdToken();
     if (token == null || token.isEmpty) {
       debugPrint(
-          '[CommunityService] addComment blocked: no authenticated user');
+        '[CommunityService] addComment blocked: no authenticated user',
+      );
       return false;
     }
 
@@ -388,8 +408,9 @@ class CommunityService extends ChangeNotifier {
     try {
       final response = await _client
           .post(
-            _documentsUri(
-                '$_communityCollection/$postId/comments', {'documentId': id}),
+            _documentsUri('$_communityCollection/$postId/comments', {
+              'documentId': id,
+            }),
             headers: _headers(token),
             body: jsonEncode({
               'fields': {
@@ -398,7 +419,7 @@ class CommunityService extends ChangeNotifier {
                 'authorName': {'stringValue': authSession.displayName},
                 'text': {'stringValue': text},
                 'createdAt': {'timestampValue': now},
-              }
+              },
             }),
           )
           .timeout(const Duration(seconds: 20));
@@ -428,7 +449,8 @@ class CommunityService extends ChangeNotifier {
     final token = await authSession.getValidIdToken();
     if (token == null || token.isEmpty) {
       debugPrint(
-          '[CommunityService] deleteComment blocked: no authenticated user');
+        '[CommunityService] deleteComment blocked: no authenticated user',
+      );
       return false;
     }
 
@@ -465,10 +487,12 @@ class CommunityService extends ChangeNotifier {
   }
 
   Future<bool> deletePost(String postId) async {
+    if (postId.startsWith('demo_')) return false;
     final token = await authSession.getValidIdToken();
     if (token == null || token.isEmpty) {
       debugPrint(
-          '[CommunityService] deletePost blocked: no authenticated user');
+        '[CommunityService] deletePost blocked: no authenticated user',
+      );
       return false;
     }
 
@@ -512,9 +536,9 @@ class CommunityService extends ChangeNotifier {
   }
 
   Map<String, String> _headers(String token) => {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      };
+    'Authorization': 'Bearer $token',
+    'Content-Type': 'application/json',
+  };
 
   CommunityPost _postFromDocument(Map<String, dynamic> doc) {
     final fields = doc['fields'] as Map<String, dynamic>? ?? {};
@@ -524,16 +548,18 @@ class CommunityService extends ChangeNotifier {
     final likedByValues =
         fields['likedBy']?['arrayValue']?['values'] as List<dynamic>? ?? [];
     final likedBy = likedByValues
-        .map((value) =>
-            (value as Map<String, dynamic>)['stringValue'] as String?)
+        .map(
+          (value) => (value as Map<String, dynamic>)['stringValue'] as String?,
+        )
         .whereType<String>()
         .toList();
 
     final imageUrlValues =
         fields['imageUrls']?['arrayValue']?['values'] as List<dynamic>? ?? [];
     final imageUrls = imageUrlValues
-        .map((value) =>
-            (value as Map<String, dynamic>)['stringValue'] as String?)
+        .map(
+          (value) => (value as Map<String, dynamic>)['stringValue'] as String?,
+        )
         .whereType<String>()
         .toList();
 

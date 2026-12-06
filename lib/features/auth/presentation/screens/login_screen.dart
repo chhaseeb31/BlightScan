@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:blightscan/core/localization/app_text.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -40,10 +41,10 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = true);
 
     final result = await context.read<AuthSessionService>().signIn(
-          email: _emailCtrl.text,
-          password: _passCtrl.text,
-          rememberMe: _rememberMe,
-        );
+      email: _emailCtrl.text,
+      password: _passCtrl.text,
+      rememberMe: _rememberMe,
+    );
 
     if (!mounted) return;
     setState(() => _isLoading = false);
@@ -57,7 +58,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void _showMessage(String message, {required bool isError}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: AppText(message),
         backgroundColor: isError ? AppColors.error : AppColors.success,
       ),
     );
@@ -66,7 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppPalette(context).background,
       appBar: const GSAppBar(title: '', showBack: true),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -80,13 +81,15 @@ class _LoginScreenState extends State<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: AppSpacing.lg),
-                Text('Welcome Back', style: AppTextStyles.displayMedium),
+                AppText(
+                  'Welcome Back',
+                  style: AppTypography(context).displayMedium,
+                ),
                 const SizedBox(height: AppSpacing.md),
-                Text(
+                AppText(
                   "Let's check your tomato leaves today",
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTypography(context).bodyMedium
+                      .copyWith(color: AppPalette(context).textSecondary),
                 ),
                 const SizedBox(height: AppSpacing.xxxl),
                 GSInputField(
@@ -95,9 +98,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   controller: _emailCtrl,
                   keyboardType: TextInputType.emailAddress,
                   validator: InputValidators.email,
-                  prefixIcon: const Icon(
+                  prefixIcon: Icon(
                     Icons.mail_outline_rounded,
-                    color: AppColors.iconDefault,
+                    color: AppPalette(context).iconDefault,
                     size: 20,
                   ),
                 ),
@@ -108,9 +111,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   controller: _passCtrl,
                   isPassword: true,
                   validator: InputValidators.requiredPassword,
-                  prefixIcon: const Icon(
+                  prefixIcon: Icon(
                     Icons.lock_outline_rounded,
-                    color: AppColors.iconDefault,
+                    color: AppPalette(context).iconDefault,
                     size: 20,
                   ),
                 ),
@@ -131,7 +134,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               border: Border.all(
                                 color: _rememberMe
                                     ? AppColors.primary
-                                    : AppColors.border,
+                                    : AppPalette(context).border,
                                 width: 1.5,
                               ),
                               borderRadius: BorderRadius.circular(4),
@@ -145,10 +148,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                 : null,
                           ),
                           const SizedBox(width: AppSpacing.md),
-                          Text(
+                          AppText(
                             'Remember me',
-                            style: AppTextStyles.bodySmall.copyWith(
-                              color: AppColors.textPrimary,
+                            style: AppTypography(context).bodySmall.copyWith(
+                              color: AppPalette(context).textPrimary,
                             ),
                           ),
                         ],
@@ -157,9 +160,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     const Spacer(),
                     GestureDetector(
                       onTap: () => context.push(AppRoutes.forgotPassword),
-                      child: Text(
+                      child: AppText(
                         'Forgot Password?',
-                        style: AppTextStyles.bodySmall.copyWith(
+                        style: AppTypography(context).bodySmall.copyWith(
                           color: AppColors.primary,
                           fontWeight: FontWeight.w600,
                         ),
@@ -178,17 +181,16 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
+                      AppText(
                         "Don't have an account? ",
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
+                        style: AppTypography(context).bodySmall
+                            .copyWith(color: AppPalette(context).textSecondary),
                       ),
                       GestureDetector(
                         onTap: () => context.push(AppRoutes.signup),
-                        child: Text(
+                        child: AppText(
                           'Sign Up',
-                          style: AppTextStyles.bodySmall.copyWith(
+                          style: AppTypography(context).bodySmall.copyWith(
                             color: AppColors.primary,
                             fontWeight: FontWeight.w600,
                           ),

@@ -1,13 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 /// LogLevel - Enum for log severity levels
-enum LogLevel {
-  debug,
-  info,
-  warning,
-  error,
-  critical,
-}
+enum LogLevel { debug, info, warning, error, critical }
 
 /// AppLogEntry - Model for log entries
 class AppLogEntry {
@@ -30,14 +24,14 @@ class AppLogEntry {
   });
 
   Map<String, dynamic> toJson() => {
-        'message': message,
-        'level': level.name,
-        'tag': tag,
-        'timestamp': timestamp.toIso8601String(),
-        'error': error?.toString(),
-        'stackTrace': stackTrace?.toString(),
-        'extra': extra,
-      };
+    'message': message,
+    'level': level.name,
+    'tag': tag,
+    'timestamp': timestamp.toIso8601String(),
+    'error': error?.toString(),
+    'stackTrace': stackTrace?.toString(),
+    'extra': extra,
+  };
 }
 
 /// AppLogger - Global error logging service
@@ -95,8 +89,9 @@ class AppLogger {
   void _printLog(AppLogEntry entry) {
     final tag = entry.tag != null ? '[${entry.tag}] ' : '';
     final error = entry.error != null ? '\nError: ${entry.error}' : '';
-    final stack =
-        entry.stackTrace != null ? '\nStack: ${entry.stackTrace}' : '';
+    final stack = entry.stackTrace != null
+        ? '\nStack: ${entry.stackTrace}'
+        : '';
 
     switch (entry.level) {
       case LogLevel.debug:
@@ -114,78 +109,98 @@ class AppLogger {
 
   /// Debug log
   void debug(String message, {String? tag, Map<String, dynamic>? extra}) {
-    _log(AppLogEntry(
-      message: message,
-      level: LogLevel.debug,
-      tag: tag,
-      timestamp: DateTime.now(),
-      extra: extra,
-    ));
+    _log(
+      AppLogEntry(
+        message: message,
+        level: LogLevel.debug,
+        tag: tag,
+        timestamp: DateTime.now(),
+        extra: extra,
+      ),
+    );
   }
 
   /// Info log
   void info(String message, {String? tag, Map<String, dynamic>? extra}) {
-    _log(AppLogEntry(
-      message: message,
-      level: LogLevel.info,
-      tag: tag,
-      timestamp: DateTime.now(),
-      extra: extra,
-    ));
+    _log(
+      AppLogEntry(
+        message: message,
+        level: LogLevel.info,
+        tag: tag,
+        timestamp: DateTime.now(),
+        extra: extra,
+      ),
+    );
   }
 
   /// Warning log
-  void warning(String message,
-      {String? tag, dynamic error, StackTrace? stackTrace}) {
-    _log(AppLogEntry(
-      message: message,
-      level: LogLevel.warning,
-      tag: tag,
-      timestamp: DateTime.now(),
-      error: error,
-      stackTrace: stackTrace,
-    ));
+  void warning(
+    String message, {
+    String? tag,
+    dynamic error,
+    StackTrace? stackTrace,
+  }) {
+    _log(
+      AppLogEntry(
+        message: message,
+        level: LogLevel.warning,
+        tag: tag,
+        timestamp: DateTime.now(),
+        error: error,
+        stackTrace: stackTrace,
+      ),
+    );
   }
 
   /// Error log
-  void error(String message,
-      {String? tag,
-      dynamic error,
-      StackTrace? stackTrace,
-      Map<String, dynamic>? extra}) {
-    _log(AppLogEntry(
-      message: message,
-      level: LogLevel.error,
-      tag: tag,
-      timestamp: DateTime.now(),
-      error: error,
-      stackTrace: stackTrace,
-      extra: extra,
-    ));
+  void error(
+    String message, {
+    String? tag,
+    dynamic error,
+    StackTrace? stackTrace,
+    Map<String, dynamic>? extra,
+  }) {
+    _log(
+      AppLogEntry(
+        message: message,
+        level: LogLevel.error,
+        tag: tag,
+        timestamp: DateTime.now(),
+        error: error,
+        stackTrace: stackTrace,
+        extra: extra,
+      ),
+    );
   }
 
   /// Critical log
-  void critical(String message,
-      {String? tag,
-      dynamic error,
-      StackTrace? stackTrace,
-      Map<String, dynamic>? extra}) {
-    _log(AppLogEntry(
-      message: message,
-      level: LogLevel.critical,
-      tag: tag,
-      timestamp: DateTime.now(),
-      error: error,
-      stackTrace: stackTrace,
-      extra: extra,
-    ));
+  void critical(
+    String message, {
+    String? tag,
+    dynamic error,
+    StackTrace? stackTrace,
+    Map<String, dynamic>? extra,
+  }) {
+    _log(
+      AppLogEntry(
+        message: message,
+        level: LogLevel.critical,
+        tag: tag,
+        timestamp: DateTime.now(),
+        error: error,
+        stackTrace: stackTrace,
+        extra: extra,
+      ),
+    );
   }
 
   /// Log navigation events
   void logNavigation(String from, String to, {String? method}) {
-    info('Navigation: $from -> $to',
-        tag: 'NAV',
-        extra: {'from': from, 'to': to, 'method': method});
+    info(
+      'Navigation: $from -> $to',
+      tag: 'NAV',
+      extra: {'from': from, 'to': to, 'method': method},
+    );
   }
 
   /// Log screen view
@@ -194,9 +209,16 @@ class AppLogger {
   }
 
   /// Log user action
-  void logUserAction(String action, {String? screen, Map<String, dynamic>? params}) {
-    info('Action: $action',
-        tag: 'USER', extra: {'action': action, 'screen': screen, ...?params});
+  void logUserAction(
+    String action, {
+    String? screen,
+    Map<String, dynamic>? params,
+  }) {
+    info(
+      'Action: $action',
+      tag: 'USER',
+      extra: {'action': action, 'screen': screen, ...?params},
+    );
   }
 
   /// Log app lifecycle event

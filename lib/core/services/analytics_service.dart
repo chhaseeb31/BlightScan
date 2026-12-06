@@ -64,11 +64,11 @@ class UserSession {
   }
 
   Map<String, dynamic> toJson() => {
-        'sessionId': id,
-        'startTime': startTime.toIso8601String(),
-        'endTime': endTime?.toIso8601String(),
-        'durationSeconds': duration.inSeconds,
-        'screenViews': screenViews,
-        'events': events,
-      };
+    'sessionId': id,
+    'startTime': startTime.toIso8601String(),
+    'endTime': endTime?.toIso8601String(),
+    'durationSeconds': duration.inSeconds,
+    'screenViews': screenViews,
+    'events': events,
+  };
 }

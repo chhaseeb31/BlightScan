@@ -19,15 +19,7 @@ class ScanHistoryRepository {
     if (token != null && token.isNotEmpty && userId != 'guest') {
       try {
         final remoteScans = await remoteDataSource.fetchScans(userId, token);
-        final pending =
-            (await localDataSource.getScans(userId)).where((r) => !r.synced);
-        final combined = <String, ScanHistoryRecord>{
-          for (final r in remoteScans) r.id: r,
-          for (final r in pending) r.id: r
-        }.values.toList()
-          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-        await localDataSource.saveScans(userId, combined);
-        return combined;
+        return await localDataSource.mergeRemote(userId, remoteScans);
       } catch (e) {
         // Fallback to local on remote error
         return localDataSource.getScans(userId);
@@ -50,9 +42,12 @@ class ScanHistoryRepository {
       try {
         await remoteDataSource.saveScan(record, token);
         await localDataSource.saveScan(
-            userId,
-            ScanHistoryRecord.fromLocalJson(
-                {...record.toLocalJson(), 'synced': true}));
+          userId,
+          ScanHistoryRecord.fromLocalJson({
+            ...record.toLocalJson(),
+            'synced': true,
+          }),
+        );
         return true;
       } catch (e) {
         // Log or handle background sync later

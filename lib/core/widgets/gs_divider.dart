@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:blightscan/core/localization/app_text.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
 import '../constants/app_text_styles.dart';
@@ -22,22 +24,22 @@ class GSDividerWithText extends StatelessWidget {
         Expanded(
           child: Container(
             height: 1,
-            color: lineColor ?? AppColors.border,
+            color: lineColor ?? AppPalette(context).border,
           ),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          child: Text(
+          child: AppText(
             text,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: textColor ?? AppColors.textSecondary,
+            style: AppTypography(context).bodySmall.copyWith(
+              color: textColor ?? AppPalette(context).textSecondary,
             ),
           ),
         ),
         Expanded(
           child: Container(
             height: 1,
-            color: lineColor ?? AppColors.border,
+            color: lineColor ?? AppPalette(context).border,
           ),
         ),
       ],

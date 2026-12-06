@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:blightscan/core/localization/app_text.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
 import '../constants/app_text_styles.dart';
@@ -55,8 +57,9 @@ class _GSButtonState extends State<GSButton> {
           child: ElevatedButton(
             onPressed: widget.isLoading ? null : widget.onPressed,
             style: ElevatedButton.styleFrom(
-              backgroundColor:
-                  widget.isPrimary ? AppColors.primary : Colors.transparent,
+              backgroundColor: widget.isPrimary
+                  ? AppColors.primary
+                  : Colors.transparent,
               foregroundColor: widget.isPrimary
                   ? AppColors.textOnPrimary
                   : AppColors.primary,
@@ -77,7 +80,8 @@ class _GSButtonState extends State<GSButton> {
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                          AppColors.textOnPrimary),
+                        AppColors.textOnPrimary,
+                      ),
                     ),
                   )
                 : Row(
@@ -90,9 +94,9 @@ class _GSButtonState extends State<GSButton> {
                         Icon(widget.prefixIcon, size: 20),
                         const SizedBox(width: 10),
                       ],
-                      Text(
+                      AppText(
                         widget.label,
-                        style: AppTextStyles.buttonText.copyWith(
+                        style: AppTypography(context).buttonText.copyWith(
                           color: widget.isPrimary
                               ? AppColors.textOnPrimary
                               : AppColors.primary,
@@ -135,7 +139,7 @@ class GSOutlineButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           foregroundColor: textColor ?? AppColors.primary,
           side: BorderSide(
-            color: borderColor ?? AppColors.border,
+            color: borderColor ?? AppPalette(context).border,
             width: 1.5,
           ),
           shape: RoundedRectangleBorder(
@@ -144,11 +148,10 @@ class GSOutlineButton extends StatelessWidget {
           backgroundColor: Colors.transparent,
           padding: EdgeInsets.zero,
         ),
-        child: Text(
+        child: AppText(
           label,
-          style: AppTextStyles.buttonTextSecondary.copyWith(
-            color: textColor ?? AppColors.primary,
-          ),
+          style: AppTypography(context).buttonTextSecondary
+              .copyWith(color: textColor ?? AppColors.primary),
         ),
       ),
     );
@@ -174,12 +177,12 @@ class GSSocialButton extends StatelessWidget {
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.textPrimary,
-          side: const BorderSide(color: AppColors.border, width: 1),
+          foregroundColor: AppPalette(context).textPrimary,
+          side: BorderSide(color: AppPalette(context).border, width: 1),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12.0),
           ),
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppPalette(context).surface,
           padding: const EdgeInsets.symmetric(horizontal: 20),
         ),
         child: Row(
@@ -187,11 +190,11 @@ class GSSocialButton extends StatelessWidget {
             SizedBox(width: 24, height: 24, child: icon),
             const SizedBox(width: 14),
             Expanded(
-              child: Text(
+              child: AppText(
                 label,
-                style: AppTextStyles.bodyMedium.copyWith(
+                style: AppTypography(context).bodyMedium.copyWith(
                   fontWeight: FontWeight.w500,
-                  color: AppColors.textPrimary,
+                  color: AppPalette(context).textPrimary,
                 ),
               ),
             ),
@@ -226,7 +229,7 @@ class GSIconButton extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: backgroundColor ?? AppColors.backgroundSecondary,
+        color: backgroundColor ?? AppPalette(context).backgroundSecondary,
         borderRadius: BorderRadius.circular(size / 2),
       ),
       child: IconButton(

@@ -1,16 +1,18 @@
+import 'package:blightscan/core/localization/app_text.dart';
 // lib/features/result/presentation/screens/treatment_plan_screen.dart
-// ignore_for_file: deprecated_member_use
 
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/app_routes.dart';
 import '../../domain/models/disease_result_model.dart';
+import '../../domain/models/scan_guidance.dart';
 import '../../../scan/domain/models/scan_result.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -42,21 +44,9 @@ class _TreatmentPlanScreenState extends State<TreatmentPlanScreen>
 
   void _setupResult() {
     if (widget.scanResult != null) {
-      final s = widget.scanResult!;
-      _result = DiseaseResult(
-        cropName: s.cropName,
-        diseaseName: s.diseaseName,
-        diseaseImageUrl: '',
-        confidenceScore: s.confidenceScore,
-        severity: s.severity,
-        status: s.status,
-        description: s.description,
-        treatments: _treatmentsFor(s.status),
-        preventionTips: _preventionTips(),
-        details: _detailsFor(s.status),
-      );
-    } else {
-      _result = widget.result ?? _fallbackResult();
+      _result = guidanceForScan(widget.scanResult!);
+    } else if (widget.result != null) {
+      _result = widget.result!;
     }
   }
 
@@ -80,16 +70,21 @@ class _TreatmentPlanScreenState extends State<TreatmentPlanScreen>
 
   /// Resolves the leaf image widget using captured File path.
   /// Hero tag continues the animation from ResultScreen.
-  Widget _leafImage(
-      {double? width, double? height, BoxFit fit = BoxFit.cover}) {
+  Widget _leafImage({
+    double? width,
+    double? height,
+    BoxFit fit = BoxFit.contain,
+  }) {
     final sr = widget.scanResult;
     if (sr != null && sr.hasImage) {
       if (Uri.tryParse(sr.imagePath)?.scheme == 'https') {
-        return Image.network(sr.imagePath,
-            width: width,
-            height: height,
-            fit: fit,
-            errorBuilder: (_, __, ___) => _placeholder(width, height));
+        return Image.network(
+          sr.imagePath,
+          width: width,
+          height: height,
+          fit: fit,
+          errorBuilder: (_, __, ___) => _placeholder(width, height),
+        );
       }
       final file = File(sr.imagePath);
       if (file.existsSync()) {
@@ -102,9 +97,7 @@ class _TreatmentPlanScreenState extends State<TreatmentPlanScreen>
           cacheWidth: (mediaQuery.size.width * mediaQuery.devicePixelRatio)
               .round()
               .clamp(1, 1600),
-          cacheHeight: (mediaQuery.size.height * mediaQuery.devicePixelRatio)
-              .round()
-              .clamp(1, 2400),
+
           frameBuilder: (ctx, child, frame, sync) {
             if (sync) return child;
             return AnimatedOpacity(
@@ -123,20 +116,28 @@ class _TreatmentPlanScreenState extends State<TreatmentPlanScreen>
   }
 
   Widget _placeholder(double? width, double? height) => Container(
-        width: width,
-        height: height,
-        color: AppColors.backgroundSecondary,
-        child: const Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.image_not_supported_outlined,
-                size: 40, color: AppColors.textTertiary),
-            SizedBox(height: 6),
-            Text('Image unavailable',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
-          ],
+    width: width,
+    height: height,
+    color: AppPalette(context).backgroundSecondary,
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(
+          Icons.image_not_supported_outlined,
+          size: 40,
+          color: AppPalette(context).textTertiary,
         ),
-      );
+        const SizedBox(height: 6),
+        AppText(
+          'Image unavailable',
+          style: TextStyle(
+            color: AppPalette(context).textSecondary,
+            fontSize: 11,
+          ),
+        ),
+      ],
+    ),
+  );
 
   // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -159,6 +160,8 @@ class _TreatmentPlanScreenState extends State<TreatmentPlanScreen>
 
   void _shareResult() {
     final summary = [
+      if (widget.scanResult?.isDemo == true)
+        tr(context, 'Sample result — not a diagnosis'),
       'Crop: ${_result.cropName}',
       'Result: ${_result.diseaseName}',
       'Status: ${_result.status}',
@@ -169,7 +172,7 @@ class _TreatmentPlanScreenState extends State<TreatmentPlanScreen>
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Treatment plan copied. Share it anywhere.'),
+        content: AppText('Treatment plan copied. Share it anywhere.'),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -179,11 +182,30 @@ class _TreatmentPlanScreenState extends State<TreatmentPlanScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.scanResult == null && widget.result == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(
+          child: TextButton(
+            onPressed: () => context.go(AppRoutes.scan),
+            child: const AppText('Start a leaf scan'),
+          ),
+        ),
+      );
+    }
     return Scaffold(
-      backgroundColor: AppColors.backgroundSecondary,
+      backgroundColor: AppPalette(context).backgroundSecondary,
       body: Column(
         children: [
           _buildHeroSection(),
+          if (widget.scanResult?.isDemo == true)
+            const Padding(
+              padding: EdgeInsets.all(10),
+              child: AppText(
+                'Sample result — not a diagnosis',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
           _buildTabBar(),
           Expanded(
             child: TabBarView(
@@ -228,8 +250,8 @@ class _TreatmentPlanScreenState extends State<TreatmentPlanScreen>
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Colors.black.withOpacity(0.50),
-                    Colors.black.withOpacity(0.78),
+                    Colors.black.withValues(alpha: 0.50),
+                    Colors.black.withValues(alpha: 0.78),
                   ],
                 ),
               ),
@@ -251,13 +273,14 @@ class _TreatmentPlanScreenState extends State<TreatmentPlanScreen>
                         onTap: () => context.pop(),
                       ),
                       Expanded(
-                        child: Text(
+                        child: AppText(
                           _result.diseaseName,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700),
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -276,43 +299,52 @@ class _TreatmentPlanScreenState extends State<TreatmentPlanScreen>
 
                 // Progress info
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.pageHorizontal,
+                    0,
+                    AppSpacing.pageHorizontal,
+                    AppSpacing.lg,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(children: [
-                        _HeroChip(
-                          label:
-                              '${_result.status.toUpperCase()} — ${_result.severity.toUpperCase()}',
-                          icon: Icons.info_outline_rounded,
-                          color: _severityColor(_result.severity),
-                        ),
-                        const Spacer(),
-                        _HeroChip(
-                          label:
-                              '${_completedSteps.length}/${_result.treatments.length} Done',
-                          icon: Icons.check_circle_outline_rounded,
-                          color: AppColors.primary,
-                        ),
-                      ]),
+                      Row(
+                        children: [
+                          _HeroChip(
+                            label:
+                                '${_result.status.toUpperCase()} — ${_result.severity.toUpperCase()}',
+                            icon: Icons.info_outline_rounded,
+                            color: _severityColor(_result.severity),
+                          ),
+                          const Spacer(),
+                          _HeroChip(
+                            label:
+                                '${_completedSteps.length}/${_result.treatments.length} Done',
+                            icon: Icons.check_circle_outline_rounded,
+                            color: AppColors.primary,
+                          ),
+                        ],
+                      ),
                       const SizedBox(height: 10),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(6),
                         child: LinearProgressIndicator(
                           value: _completionPercent,
                           minHeight: 7,
-                          backgroundColor: Colors.white.withOpacity(0.20),
+                          backgroundColor: Colors.white.withValues(alpha: 0.20),
                           valueColor: const AlwaysStoppedAnimation<Color>(
-                              AppColors.primary),
+                            AppColors.primary,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Text(
+                      AppText(
                         '${(_completionPercent * 100).toInt()}% Treatment Progress',
                         style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500),
+                          color: Colors.white70,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),
@@ -329,46 +361,54 @@ class _TreatmentPlanScreenState extends State<TreatmentPlanScreen>
 
   Widget _buildTabBar() {
     return Container(
-      color: AppColors.background,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: Column(children: [
-        Container(
-          height: 44,
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: AppColors.backgroundSecondary,
-            borderRadius: BorderRadius.circular(100),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: TabBar(
-            controller: _tabController,
-            dividerColor: Colors.transparent,
-            indicator: BoxDecoration(
-              color: AppColors.primary,
+      color: AppPalette(context).background,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.pageHorizontal,
+        AppSpacing.md,
+        AppSpacing.pageHorizontal,
+        0,
+      ),
+      child: Column(
+        children: [
+          Container(
+            height: 44,
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: AppPalette(context).backgroundSecondary,
               borderRadius: BorderRadius.circular(100),
-              boxShadow: [
-                BoxShadow(
-                    color: AppColors.primary.withOpacity(0.30),
+              border: Border.all(color: AppPalette(context).border),
+            ),
+            child: TabBar(
+              controller: _tabController,
+              dividerColor: Colors.transparent,
+              indicator: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(100),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.30),
                     blurRadius: 8,
-                    offset: const Offset(0, 3)),
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              indicatorSize: TabBarIndicatorSize.tab,
+              labelColor: Colors.white,
+              unselectedLabelColor: AppPalette(context).textSecondary,
+              labelStyle: AppTypography(context).labelMedium
+                  .copyWith(fontWeight: FontWeight.w700, fontSize: 13),
+              unselectedLabelStyle: AppTypography(context).labelMedium
+                  .copyWith(fontWeight: FontWeight.w500, fontSize: 13),
+              tabs: const [
+                Tab(text: 'Treatment'),
+                Tab(text: 'Prevention'),
+                Tab(text: 'Details'),
               ],
             ),
-            indicatorSize: TabBarIndicatorSize.tab,
-            labelColor: Colors.white,
-            unselectedLabelColor: AppColors.textSecondary,
-            labelStyle: AppTextStyles.labelMedium
-                .copyWith(fontWeight: FontWeight.w700, fontSize: 13),
-            unselectedLabelStyle: AppTextStyles.labelMedium
-                .copyWith(fontWeight: FontWeight.w500, fontSize: 13),
-            tabs: const [
-              Tab(text: 'Treatment'),
-              Tab(text: 'Prevention'),
-              Tab(text: 'Details'),
-            ],
           ),
-        ),
-        const SizedBox(height: 2),
-      ]),
+          const SizedBox(height: 2),
+        ],
+      ),
     );
   }
 
@@ -377,196 +417,109 @@ class _TreatmentPlanScreenState extends State<TreatmentPlanScreen>
   Widget _buildBottomActions(BuildContext context) {
     return Container(
       padding: EdgeInsets.fromLTRB(
-          16, 12, 16, 16 + MediaQuery.of(context).padding.bottom),
+        16,
+        12,
+        16,
+        16 + MediaQuery.of(context).padding.bottom,
+      ),
       decoration: BoxDecoration(
-        color: AppColors.background,
-        border:
-            Border(top: BorderSide(color: AppColors.border.withOpacity(0.5))),
+        color: AppPalette(context).background,
+        border: Border(
+          top: BorderSide(
+            color: AppPalette(context).border.withValues(alpha: 0.5),
+          ),
+        ),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 12,
-              offset: const Offset(0, -4))
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, -4),
+          ),
         ],
       ),
-      child: Row(children: [
-        // Secondary — View saved scans
-        Expanded(
-          child: GestureDetector(
-            onTap: () => context.go(AppRoutes.history),
-            child: Container(
-              height: 50,
-              decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(100),
-                border: Border.all(color: AppColors.border, width: 1.5),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.history_rounded,
-                      color: AppColors.primary, size: 18),
-                  const SizedBox(width: 7),
-                  Text('View History',
-                      style: AppTextStyles.labelLarge
-                          .copyWith(color: AppColors.primary, fontSize: 14)),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-
-        // Primary — Re-Scan (gradient)
-        Expanded(
-          child: GestureDetector(
-            onTap: () => context.pushReplacement(AppRoutes.scan),
-            child: Container(
-              height: 50,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF00C17C), Color(0xFF00995F)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+      child: Row(
+        children: [
+          // Secondary — View saved scans
+          Expanded(
+            child: GestureDetector(
+              onTap: () => context.go(AppRoutes.history),
+              child: Container(
+                height: 50,
+                decoration: BoxDecoration(
+                  color: AppPalette(context).background,
+                  borderRadius: BorderRadius.circular(100),
+                  border: Border.all(
+                    color: AppPalette(context).border,
+                    width: 1.5,
+                  ),
                 ),
-                borderRadius: BorderRadius.circular(100),
-                boxShadow: [
-                  BoxShadow(
-                      color: AppColors.primary.withOpacity(0.30),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4))
-                ],
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.camera_alt_outlined,
-                      color: Colors.white, size: 18),
-                  const SizedBox(width: 7),
-                  Text('Re-Scan',
-                      style: AppTextStyles.labelLarge
-                          .copyWith(color: Colors.white, fontSize: 14)),
-                ],
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.history_rounded,
+                      color: AppColors.primary,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 7),
+                    AppText(
+                      'View History',
+                      style: AppTypography(context).labelLarge
+                          .copyWith(color: AppColors.primary, fontSize: 14),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      ]),
+          const SizedBox(width: 12),
+
+          // Primary — Re-Scan (gradient)
+          Expanded(
+            child: GestureDetector(
+              onTap: () => context.pushReplacement(AppRoutes.scan),
+              child: Container(
+                height: 50,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF00C17C), Color(0xFF00995F)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(100),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.30),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.camera_alt_outlined,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 7),
+                    AppText(
+                      'Re-Scan',
+                      style: AppTypography(context).labelLarge
+                          .copyWith(color: Colors.white, fontSize: 14),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   // ── Treatment and prevention data ──────────────────────────────────────────
-
-  List<TreatmentStep> _treatmentsFor(String status) {
-    final isHealthy = status.toLowerCase() == 'healthy';
-    if (isHealthy) {
-      return [
-        TreatmentStep(
-          step: 1,
-          title: 'Keep Monitoring',
-          description:
-              'Your tomato leaf looks healthy. Continue regular visual checks, especially after rain or humid weather.',
-          icon: 'visibility_outlined',
-        ),
-        TreatmentStep(
-          step: 2,
-          title: 'Water Safely',
-          description:
-              'Water near the soil and avoid wetting leaves unnecessarily because wet leaves increase disease risk.',
-          icon: 'water_drop_outlined',
-        ),
-        TreatmentStep(
-          step: 3,
-          title: 'Maintain Airflow',
-          description:
-              'Keep good spacing between plants so tomato leaves dry faster after rain or irrigation.',
-          icon: 'air_rounded',
-        ),
-      ];
-    }
-
-    return [
-      TreatmentStep(
-        step: 1,
-        title: 'Remove Infected Leaves',
-        description:
-            'Prune affected tomato leaves and dispose of them away from the field. Do not compost infected material.',
-        icon: 'content_cut_rounded',
-      ),
-      TreatmentStep(
-        step: 2,
-        title: 'Reduce Moisture',
-        description:
-            'Stop overhead watering and improve drainage/airflow. Late Blight spreads faster when foliage remains wet.',
-        icon: 'water_drop_outlined',
-      ),
-      TreatmentStep(
-        step: 3,
-        title: 'Apply Expert-Recommended Fungicide',
-        description:
-            'Use a locally recommended fungicide and dosage after consulting an agriculture expert or extension worker.',
-        icon: 'medical_services_outlined',
-      ),
-    ];
-  }
-
-  List<PreventionTip> _preventionTips() => [
-        PreventionTip(
-          title: 'Avoid Wet Leaves',
-          description:
-              'Use soil-level watering where possible and avoid unnecessary leaf wetness.',
-          icon: 'water_drop_outlined',
-        ),
-        PreventionTip(
-          title: 'Clean Tools',
-          description:
-              'Disinfect pruning tools after cutting infected leaves to reduce disease spread.',
-          icon: 'cleaning_services_outlined',
-        ),
-        PreventionTip(
-          title: 'Early Re-Scan',
-          description:
-              'Scan again if new water-soaked brown patches, white mold, or stem lesions appear.',
-          icon: 'qr_code_scanner_rounded',
-        ),
-      ];
-
-  DiseaseDetails _detailsFor(String status) {
-    final isHealthy = status.toLowerCase() == 'healthy';
-    if (isHealthy) {
-      return DiseaseDetails(
-        overview:
-            'No clear Tomato Late Blight symptoms were detected in this scan. Keep monitoring because conditions can change quickly.',
-        pathogen: 'Not detected',
-        optimalTemperature: 'Risk increases in cool/wet weather',
-        humidity: 'Keep foliage dry',
-        spreadMechanism: 'N/A',
-      );
-    }
-
-    return DiseaseDetails(
-      overview:
-          'Tomato Late Blight is caused by Phytophthora infestans and can spread rapidly in cool, wet, and humid conditions.',
-      pathogen: 'Phytophthora infestans',
-      optimalTemperature: '10°C - 24°C',
-      humidity: 'High humidity / wet leaves',
-      spreadMechanism: 'Wind, rain splash, infected plant debris',
-    );
-  }
-
-  DiseaseResult _fallbackResult() => DiseaseResult(
-        cropName: 'Tomato',
-        diseaseName: 'Tomato Late Blight',
-        diseaseImageUrl: '',
-        confidenceScore: 0.86,
-        severity: 'high',
-        status: 'diseased',
-        description:
-            'Tomato Late Blight can spread quickly in humid weather and damage leaves, stems, and fruits if not managed early.',
-        treatments: _treatmentsFor('diseased'),
-        preventionTips: _preventionTips(),
-        details: _detailsFor('diseased'),
-      );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -580,16 +533,17 @@ class _CircleIconBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-        icon: Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-              color: Colors.black38,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white24)),
-          child: Icon(icon, color: Colors.white, size: 16),
-        ),
-        onPressed: onTap,
-      );
+    icon: Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: Colors.black38,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white24),
+      ),
+      child: Icon(icon, color: Colors.white, size: 16),
+    ),
+    onPressed: onTap,
+  );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -600,28 +554,39 @@ class _HeroChip extends StatelessWidget {
   final String label;
   final IconData icon;
   final Color color;
-  const _HeroChip(
-      {required this.label, required this.icon, required this.color});
+  const _HeroChip({
+    required this.label,
+    required this.icon,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.82),
+        color: color.withValues(alpha: 0.82),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: color.withOpacity(0.35), blurRadius: 8)],
+        boxShadow: [
+          BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 8),
+        ],
       ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 12, color: Colors.white),
-        const SizedBox(width: 5),
-        Text(label,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: Colors.white),
+          const SizedBox(width: 5),
+          AppText(
+            label,
             style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-                letterSpacing: 0.2)),
-      ]),
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+              letterSpacing: 0.2,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -656,9 +621,13 @@ class _TreatmentTabContent extends StatelessWidget {
           subtitle: 'Follow these steps to manage the disease effectively.',
           trailing: done == total && total > 0
               ? _CompletedBadge()
-              : Text('$done / $total steps',
-                  style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.primary, fontWeight: FontWeight.w600)),
+              : AppText(
+                  '$done / $total steps',
+                  style: AppTypography(context).bodySmall.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
         ),
         const SizedBox(height: 16),
         ...List.generate(treatments.length, (i) {
@@ -701,55 +670,70 @@ class _TreatmentStepCard extends StatelessWidget {
         // Timeline column
         SizedBox(
           width: 44,
-          child: Column(children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 280),
-              curve: Curves.easeOutBack,
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: isCompleted ? AppColors.primary : AppColors.background,
-                shape: BoxShape.circle,
-                border: Border.all(
-                    color: isCompleted ? AppColors.primary : AppColors.border,
-                    width: 2),
-                boxShadow: isCompleted
-                    ? [
-                        BoxShadow(
-                            color: AppColors.primary.withOpacity(0.35),
-                            blurRadius: 10,
-                            offset: const Offset(0, 3))
-                      ]
-                    : null,
-              ),
-              child: Center(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  child: isCompleted
-                      ? const Icon(Icons.check_rounded,
-                          color: Colors.white, size: 20, key: ValueKey('check'))
-                      : Text('${treatment.step}',
-                          key: const ValueKey('num'),
-                          style: AppTextStyles.titleSmall.copyWith(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w800)),
-                ),
-              ),
-            ),
-            if (!isLast)
+          child: Column(
+            children: [
               AnimatedContainer(
                 duration: const Duration(milliseconds: 280),
-                width: 2,
-                height: 28,
-                margin: const EdgeInsets.symmetric(vertical: 4),
+                curve: Curves.easeOutBack,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
                   color: isCompleted
-                      ? AppColors.primary.withOpacity(0.4)
-                      : AppColors.border,
-                  borderRadius: BorderRadius.circular(2),
+                      ? AppColors.primary
+                      : AppPalette(context).background,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isCompleted
+                        ? AppColors.primary
+                        : AppPalette(context).border,
+                    width: 2,
+                  ),
+                  boxShadow: isCompleted
+                      ? [
+                          BoxShadow(
+                            color: AppColors.primary.withValues(alpha: 0.35),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Center(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: isCompleted
+                        ? const Icon(
+                            Icons.check_rounded,
+                            color: Colors.white,
+                            size: 20,
+                            key: ValueKey('check'),
+                          )
+                        : AppText(
+                            '${treatment.step}',
+                            key: const ValueKey('num'),
+                            style: AppTypography(context).titleSmall.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                  ),
                 ),
               ),
-          ]),
+              if (!isLast)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 280),
+                  width: 2,
+                  height: 28,
+                  margin: const EdgeInsets.symmetric(vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isCompleted
+                        ? AppColors.primary.withValues(alpha: 0.4)
+                        : AppPalette(context).border,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+            ],
+          ),
         ),
         const SizedBox(width: 12),
 
@@ -763,20 +747,20 @@ class _TreatmentStepCard extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: isCompleted
-                    ? AppColors.primarySurface
-                    : AppColors.background,
+                    ? AppPalette(context).primarySurface
+                    : AppPalette(context).background,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: isCompleted
-                      ? AppColors.primary.withOpacity(0.35)
-                      : AppColors.border.withOpacity(0.6),
+                      ? AppColors.primary.withValues(alpha: 0.35)
+                      : AppPalette(context).border.withValues(alpha: 0.6),
                   width: 1.5,
                 ),
                 boxShadow: [
                   BoxShadow(
                     color: isCompleted
-                        ? AppColors.primary.withOpacity(0.08)
-                        : Colors.black.withOpacity(0.04),
+                        ? AppColors.primary.withValues(alpha: 0.08)
+                        : Colors.black.withValues(alpha: 0.04),
                     blurRadius: 10,
                     offset: const Offset(0, 3),
                   ),
@@ -785,50 +769,56 @@ class _TreatmentStepCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(children: [
-                    Expanded(
-                      child: Text(
-                        treatment.title,
-                        style: AppTextStyles.titleSmall.copyWith(
-                          decoration:
-                              isCompleted ? TextDecoration.lineThrough : null,
-                          decorationColor: AppColors.textSecondary,
-                          color: isCompleted
-                              ? AppColors.textSecondary
-                              : AppColors.textPrimary,
-                          fontWeight: FontWeight.w700,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppText(
+                          treatment.title,
+                          style: AppTypography(context).titleSmall.copyWith(
+                            decoration: isCompleted
+                                ? TextDecoration.lineThrough
+                                : null,
+                            decorationColor: AppPalette(context).textSecondary,
+                            color: isCompleted
+                                ? AppPalette(context).textSecondary
+                                : AppPalette(context).textPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                    ),
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: isCompleted
-                            ? AppColors.primary.withOpacity(0.15)
-                            : AppColors.backgroundSecondary,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        isCompleted ? 'Done ✓' : 'Tap to mark',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
                           color: isCompleted
-                              ? AppColors.primary
-                              : AppColors.textHint,
+                              ? AppColors.primary.withValues(alpha: 0.15)
+                              : AppPalette(context).backgroundSecondary,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: AppText(
+                          isCompleted ? 'Done ✓' : 'Tap to mark',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: isCompleted
+                                ? AppColors.primary
+                                : AppPalette(context).textHint,
+                          ),
                         ),
                       ),
-                    ),
-                  ]),
+                    ],
+                  ),
                   const SizedBox(height: 8),
-                  Text(
+                  AppText(
                     treatment.description,
-                    style: AppTextStyles.bodySmall.copyWith(
+                    style: AppTypography(context).bodySmall.copyWith(
                       color: isCompleted
-                          ? AppColors.textSecondary.withOpacity(0.7)
-                          : AppColors.textSecondary,
+                          ? AppPalette(context).textSecondary
+                                .withValues(alpha: 0.7)
+                          : AppPalette(context).textSecondary,
                       height: 1.55,
                     ),
                   ),
@@ -849,37 +839,49 @@ class _AllDoneCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-            colors: [Color(0xFF00C17C), Color(0xFF00995F)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight),
+          colors: [Color(0xFF00C17C), Color(0xFF00995F)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-              color: AppColors.primary.withOpacity(0.30),
-              blurRadius: 16,
-              offset: const Offset(0, 6))
+            color: AppColors.primary.withValues(alpha: 0.30),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
         ],
       ),
-      child: Row(children: [
-        const Icon(Icons.celebration_rounded, color: Colors.white, size: 28),
-        const SizedBox(width: 12),
-        Expanded(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('All Steps Completed!',
-                style: TextStyle(
+      child: Row(
+        children: [
+          const Icon(Icons.celebration_rounded, color: Colors.white, size: 28),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const AppText(
+                  'All Steps Completed!',
+                  style: TextStyle(
                     color: Colors.white,
                     fontSize: 15,
-                    fontWeight: FontWeight.w800)),
-            const SizedBox(height: 3),
-            Text('Great job! Monitor your crop over the next week.',
-                style: TextStyle(
-                    color: Colors.white.withOpacity(0.85),
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                AppText(
+                  'Great job! Monitor your crop over the next week.',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.85),
                     fontSize: 12,
-                    height: 1.4)),
-          ]),
-        ),
-      ]),
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -890,16 +892,27 @@ class _CompletedBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-          color: AppColors.success.withOpacity(0.12),
-          borderRadius: BorderRadius.circular(20)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        const Icon(Icons.check_circle_rounded,
-            color: AppColors.success, size: 13),
-        const SizedBox(width: 4),
-        Text('All done',
-            style: AppTextStyles.labelSmall.copyWith(
-                color: AppColors.success, fontWeight: FontWeight.w700)),
-      ]),
+        color: AppColors.success.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.check_circle_rounded,
+            color: AppColors.success,
+            size: 13,
+          ),
+          const SizedBox(width: 4),
+          AppText(
+            'All done',
+            style: AppTypography(context).labelSmall.copyWith(
+              color: AppColors.success,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -945,8 +958,11 @@ class _PreventionCard extends StatelessWidget {
   final PreventionTip tip;
   final Color color;
   final int index;
-  const _PreventionCard(
-      {required this.tip, required this.color, required this.index});
+  const _PreventionCard({
+    required this.tip,
+    required this.color,
+    required this.index,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -960,55 +976,78 @@ class _PreventionCard extends StatelessWidget {
           child: Ink(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.background,
+              color: AppPalette(context).background,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: color.withOpacity(0.22), width: 1.5),
+              border: Border.all(
+                color: color.withValues(alpha: 0.22),
+                width: 1.5,
+              ),
               boxShadow: [
                 BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3))
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
               ],
             ),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                    color: color.withOpacity(0.10),
-                    borderRadius: BorderRadius.circular(12)),
-                child: Center(
-                  child: Text('$index',
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Center(
+                    child: AppText(
+                      '$index',
                       style: TextStyle(
-                          color: color,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900)),
+                        color: color,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(tip.title,
-                          style: AppTextStyles.titleSmall
-                              .copyWith(fontWeight: FontWeight.w700)),
+                      AppText(
+                        tip.title,
+                        style: AppTypography(context).titleSmall
+                            .copyWith(fontWeight: FontWeight.w700),
+                      ),
                       const SizedBox(height: 5),
-                      Text(tip.description,
-                          style: AppTextStyles.bodySmall.copyWith(
-                              color: AppColors.textSecondary, height: 1.5)),
-                    ]),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                    color: color.withOpacity(0.10), shape: BoxShape.circle),
-                child:
-                    Icon(Icons.chevron_right_rounded, color: color, size: 18),
-              ),
-            ]),
+                      AppText(
+                        tip.description,
+                        style: AppTypography(context).bodySmall.copyWith(
+                          color: AppPalette(context).textSecondary,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.10),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    color: color,
+                    size: 18,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1023,10 +1062,15 @@ class _PreventionCard extends StatelessWidget {
       isScrollControlled: true,
       builder: (context) => SafeArea(
         child: Container(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          decoration: const BoxDecoration(
-            color: AppColors.background,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.pageHorizontal,
+            AppSpacing.md,
+            AppSpacing.pageHorizontal,
+            AppSpacing.xxl,
+          ),
+          decoration: BoxDecoration(
+            color: AppPalette(context).background,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1037,7 +1081,7 @@ class _PreventionCard extends StatelessWidget {
                   width: 38,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.border,
+                    color: AppPalette(context).border,
                     borderRadius: BorderRadius.circular(100),
                   ),
                 ),
@@ -1048,16 +1092,21 @@ class _PreventionCard extends StatelessWidget {
                   Icon(Icons.shield_outlined, color: color),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(tip.title, style: AppTextStyles.titleLarge),
+                    child: AppText(
+                      tip.title,
+                      style: AppTypography(context).titleLarge,
+                    ),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
-              Text(detail,
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.textSecondary,
-                    height: 1.55,
-                  )),
+              AppText(
+                detail,
+                style: AppTypography(context).bodyMedium.copyWith(
+                  color: AppPalette(context).textSecondary,
+                  height: 1.55,
+                ),
+              ),
             ],
           ),
         ),
@@ -1089,73 +1138,88 @@ class _DetailsTabContent extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       padding: const EdgeInsets.only(left: 16, right: 16, top: 30),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const _SectionHeader(
-          icon: Icons.document_scanner_outlined,
-          iconColor: Color(0xFF8B5CF6),
-          title: 'Disease Overview',
-          subtitle: null,
-        ),
-        const SizedBox(height: 12),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppColors.background,
-            borderRadius: BorderRadius.circular(14),
-            boxShadow: [
-              BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3))
-            ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _SectionHeader(
+            icon: Icons.document_scanner_outlined,
+            iconColor: Color(0xFF8B5CF6),
+            title: 'Disease Overview',
+            subtitle: null,
           ),
-          child: Text(details.overview,
-              style: AppTextStyles.bodyMedium
-                  .copyWith(height: 1.65, color: AppColors.textSecondary)),
-        ),
-        const SizedBox(height: 30),
-        const _SectionHeader(
-          icon: Icons.science_outlined,
-          iconColor: Color(0xFFF97316),
-          title: 'Key Information',
-          subtitle: null,
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 128,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.only(right: 4),
-            children: [
-              _InfoTile(
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppPalette(context).background,
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: AppText(
+              details.overview,
+              style: AppTypography(context).bodyMedium.copyWith(
+                height: 1.65,
+                color: AppPalette(context).textSecondary,
+              ),
+            ),
+          ),
+          const AppText(
+            'General plant care reference: University of Minnesota Extension',
+          ),
+          const SizedBox(height: 30),
+          const _SectionHeader(
+            icon: Icons.science_outlined,
+            iconColor: Color(0xFFF97316),
+            title: 'Key Information',
+            subtitle: null,
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 128,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsetsDirectional.only(end: 4),
+              children: [
+                _InfoTile(
                   label: 'Pathogen',
                   value: details.pathogen,
                   icon: Icons.biotech_outlined,
-                  color: const Color(0xFF8B5CF6)),
-              const SizedBox(width: 12),
-              _InfoTile(
+                  color: const Color(0xFF8B5CF6),
+                ),
+                const SizedBox(width: 12),
+                _InfoTile(
                   label: 'Temperature',
                   value: details.optimalTemperature,
                   icon: Icons.thermostat_outlined,
-                  color: AppColors.error),
-              const SizedBox(width: 12),
-              _InfoTile(
+                  color: AppColors.error,
+                ),
+                const SizedBox(width: 12),
+                _InfoTile(
                   label: 'Humidity',
                   value: details.humidity,
                   icon: Icons.water_drop_outlined,
-                  color: const Color(0xFF3B82F6)),
-              const SizedBox(width: 12),
-              _InfoTile(
+                  color: const Color(0xFF3B82F6),
+                ),
+                const SizedBox(width: 12),
+                _InfoTile(
                   label: 'Spread',
                   value: details.spreadMechanism,
                   icon: Icons.air_rounded,
-                  color: const Color(0xFFF97316)),
-            ],
+                  color: const Color(0xFFF97316),
+                ),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 16),
-      ]),
+          const SizedBox(height: 16),
+        ],
+      ),
     );
   }
 }
@@ -1165,11 +1229,12 @@ class _InfoTile extends StatelessWidget {
   final String value;
   final IconData icon;
   final Color color;
-  const _InfoTile(
-      {required this.label,
-      required this.value,
-      required this.icon,
-      required this.color});
+  const _InfoTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1179,32 +1244,44 @@ class _InfoTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.055),
+          color: color.withValues(alpha: 0.055),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withOpacity(0.28), width: 1.5),
+          border: Border.all(color: color.withValues(alpha: 0.28), width: 1.5),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-                color: color.withOpacity(0.10),
-                borderRadius: BorderRadius.circular(9)),
-            child: Icon(icon, color: color, size: 18),
-          ),
-          const SizedBox(height: 10),
-          Text(label,
-              style: AppTextStyles.caption.copyWith(
-                  color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 4),
-          Expanded(
-            child: Text(value,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Icon(icon, color: color, size: 18),
+            ),
+            const SizedBox(height: 10),
+            AppText(
+              label,
+              style: AppTypography(context).caption.copyWith(
+                color: AppPalette(context).textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Expanded(
+              child: AppText(
+                value,
                 maxLines: 4,
                 overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
-          ),
-        ]),
+                style: AppTypography(context).bodySmall.copyWith(
+                  color: AppPalette(context).textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1231,33 +1308,46 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-            color: iconColor.withOpacity(0.10),
-            borderRadius: BorderRadius.circular(10)),
-        child: Icon(icon, color: iconColor, size: 18),
-      ),
-      const SizedBox(width: 12),
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(
-              child: Text(title,
-                  style: AppTextStyles.titleMedium
-                      .copyWith(fontWeight: FontWeight.w800)),
-            ),
-            if (trailing != null) trailing!,
-          ]),
-          if (subtitle != null) ...[
-            const SizedBox(height: 3),
-            Text(subtitle!,
-                style: AppTextStyles.bodySmall
-                    .copyWith(color: AppColors.textSecondary)),
-          ],
-        ]),
-      ),
-    ]);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: iconColor.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, color: iconColor, size: 18),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: AppText(
+                      title,
+                      style: AppTypography(context).titleMedium
+                          .copyWith(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  if (trailing != null) trailing!,
+                ],
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 3),
+                AppText(
+                  subtitle!,
+                  style: AppTypography(context).bodySmall
+                      .copyWith(color: AppPalette(context).textSecondary),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }

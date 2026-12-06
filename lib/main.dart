@@ -1,9 +1,15 @@
 import 'dart:async';
+
+import 'core/services/preferences_service.dart';
+import 'core/services/native_tomato_model.dart';
+import 'core/services/ml_disease_detection_service.dart';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import 'firebase_options.dart';
 import 'core/config/app_config.dart';
 import 'core/theme/app_theme.dart';
@@ -18,59 +24,67 @@ import 'core/data_sources/scan_history_local_data_source.dart';
 import 'core/data_sources/scan_history_remote_data_source.dart';
 
 Future<void> main() async {
-  runZonedGuarded(() async {
-    WidgetsFlutterBinding.ensureInitialized();
+  runZonedGuarded(
+    () async {
+      WidgetsFlutterBinding.ensureInitialized();
+      MLDiseaseDetectionService().loadModel = NativeTomatoModel.load;
 
-    final scanHistoryRepository = ScanHistoryRepository(
-      localDataSource: ScanHistoryLocalDataSource(),
-      remoteDataSource: ScanHistoryRemoteDataSource(),
-    );
+      final scanHistoryRepository = ScanHistoryRepository(
+        localDataSource: ScanHistoryLocalDataSource(),
+        remoteDataSource: ScanHistoryRemoteDataSource(),
+      );
 
-    final scanHistoryService = ScanHistoryService(
-      authSession: authSession,
-      repository: scanHistoryRepository,
-    );
+      final scanHistoryService = ScanHistoryService(
+        authSession: authSession,
+        repository: scanHistoryRepository,
+      );
 
-    final communityService = CommunityService(
-      authSession: authSession,
-    );
+      final communityService = CommunityService(
+        enableDemo: AppConfig.enableDemoMode,
+        authSession: authSession,
+      );
 
-    // Paint the splash immediately; navigation waits for auth readiness.
-    unawaited(Future.wait([
-      _initializeSystemSettings(),
-      _initializeFirebase(),
-      AppConfig.initialize(),
-      authSession.initialize().then((_) => appNotifications.initialize()),
-    ]));
+      // Paint the splash immediately; navigation waits for auth readiness.
+      unawaited(
+        Future.wait([
+          _initializeSystemSettings(),
+          _initializeFirebase(),
+          AppConfig.initialize(),
+          appPreferences.load(),
+          authSession.initialize().then((_) => appNotifications.initialize()),
+        ]),
+      );
 
-    ErrorWidget.builder = (FlutterErrorDetails details) {
-      return _GlobalErrorScreen(details: details);
-    };
+      ErrorWidget.builder = (FlutterErrorDetails details) {
+        return _GlobalErrorScreen(details: details);
+      };
 
-    runApp(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider<AuthSessionService>.value(
-            value: authSession,
-          ),
-          ChangeNotifierProvider<NotificationService>.value(
-            value: appNotifications,
-          ),
-          ChangeNotifierProvider<ScanHistoryService>.value(
-            value: scanHistoryService,
-          ),
-          ChangeNotifierProvider<CommunityService>.value(
-            value: communityService,
-          ),
-        ],
-        child: const BlightScanApp(),
-      ),
-    );
-  }, (error, stack) {
-    if (kDebugMode) {
-      debugPrint('Critical root error: $error\n$stack');
-    }
-  });
+      runApp(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AuthSessionService>.value(
+              value: authSession,
+            ),
+            ChangeNotifierProvider<NotificationService>.value(
+              value: appNotifications,
+            ),
+            ChangeNotifierProvider<ScanHistoryService>.value(
+              value: scanHistoryService,
+            ),
+            ChangeNotifierProvider<CommunityService>.value(
+              value: communityService,
+            ),
+          ],
+          child: const BlightScanApp(),
+        ),
+      );
+    },
+    (error, stack) {
+      if (kDebugMode) {
+        debugPrint('Critical root error: $error\n$stack');
+      }
+    },
+  );
 }
 
 Future<void> _initializeFirebase() async {
@@ -131,6 +145,7 @@ class _BlightScanAppState extends State<BlightScanApp>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(MLDiseaseDetectionService().dispose());
     super.dispose();
   }
 
@@ -168,17 +183,42 @@ class _BlightScanAppState extends State<BlightScanApp>
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: AppConfig.appName,
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      routerConfig: AppRoutes.router,
-      builder: (context, child) {
-        if (!_isInitialized) {
-          return const SizedBox.shrink();
-        }
-        return child ?? const SizedBox.shrink();
-      },
+    return ListenableBuilder(
+      listenable: appPreferences,
+      builder: (context, _) => MaterialApp.router(
+        title: AppConfig.appName,
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme.copyWith(
+          textTheme: appPreferences.locale.languageCode == 'ur'
+              ? AppTheme.lightTheme.textTheme.apply(fontFamily: 'JameelNoori')
+              : AppTheme.lightTheme.textTheme,
+        ),
+        darkTheme: AppTheme.darkTheme.copyWith(
+          textTheme: appPreferences.locale.languageCode == 'ur'
+              ? AppTheme.darkTheme.textTheme.apply(fontFamily: 'JameelNoori')
+              : AppTheme.darkTheme.textTheme,
+        ),
+        themeMode: appPreferences.themeMode,
+        locale: appPreferences.locale,
+        supportedLocales: const [Locale('en'), Locale('ur')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        routerConfig: AppRoutes.router,
+        builder: (context, child) {
+          if (!_isInitialized) {
+            return const SizedBox.shrink();
+          }
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: Theme.of(context).brightness == Brightness.dark
+                ? SystemUiOverlayStyle.light.copyWith(
+                    systemNavigationBarColor: const Color(0xFF121212),
+                  )
+                : SystemUiOverlayStyle.dark.copyWith(
+                    systemNavigationBarColor: Colors.white,
+                  ),
+            child: child ?? const SizedBox.shrink(),
+          );
+        },
+      ),
     );
   }
 }
@@ -198,16 +238,23 @@ class _GlobalErrorScreen extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline_rounded,
-                  size: 60, color: Colors.red),
+              const Icon(
+                Icons.error_outline_rounded,
+                size: 60,
+                color: Colors.red,
+              ),
               const SizedBox(height: 16),
-              const Text('Application Error',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              const Text(
+                'Application Error',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 8),
-              Text(details.exceptionAsString(),
-                  textAlign: TextAlign.center,
-                  maxLines: 5,
-                  style: const TextStyle(color: Colors.black54)),
+              Text(
+                details.exceptionAsString(),
+                textAlign: TextAlign.center,
+                maxLines: 5,
+                style: const TextStyle(color: Colors.black54),
+              ),
               const SizedBox(height: 24),
               ElevatedButton(
                 onPressed: () => SystemNavigator.pop(),

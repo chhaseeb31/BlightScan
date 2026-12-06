@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:blightscan/core/localization/app_text.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -48,16 +49,16 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
     setState(() => _isLoading = true);
 
-    final result = await context
-        .read<AuthSessionService>()
-        .updatePassword(_passCtrl.text);
+    final result = await context.read<AuthSessionService>().updatePassword(
+      _passCtrl.text,
+    );
 
     if (!mounted) return;
     setState(() => _isLoading = false);
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(result.message),
+        content: AppText(result.message),
         backgroundColor: result.isSuccess ? AppColors.success : AppColors.error,
       ),
     );
@@ -70,7 +71,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppPalette(context).background,
       appBar: const GSAppBar(title: 'Change Password', showBack: true),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -84,13 +85,15 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: AppSpacing.lg),
-                Text('Secure Your Account', style: AppTextStyles.displayMedium),
+                AppText(
+                  'Secure Your Account',
+                  style: AppTypography(context).displayMedium,
+                ),
                 const SizedBox(height: AppSpacing.md),
-                Text(
+                AppText(
                   'Create a strong new password for your BlightScan account.',
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTypography(context).bodyMedium
+                      .copyWith(color: AppPalette(context).textSecondary),
                 ),
                 const SizedBox(height: AppSpacing.xxxl),
                 GSInputField(
@@ -99,18 +102,17 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   controller: _passCtrl,
                   isPassword: true,
                   validator: InputValidators.strongPassword,
-                  prefixIcon: const Icon(
+                  prefixIcon: Icon(
                     Icons.lock_outline_rounded,
-                    color: AppColors.iconDefault,
+                    color: AppPalette(context).iconDefault,
                     size: 20,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Text(
+                AppText(
                   'Use at least 8 characters with uppercase, lowercase, and a number.',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTypography(context).bodySmall
+                      .copyWith(color: AppPalette(context).textSecondary),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 GSInputField(
@@ -119,9 +121,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   controller: _confirmPassCtrl,
                   isPassword: true,
                   validator: _validateConfirmPassword,
-                  prefixIcon: const Icon(
+                  prefixIcon: Icon(
                     Icons.lock_outline_rounded,
-                    color: AppColors.iconDefault,
+                    color: AppPalette(context).iconDefault,
                     size: 20,
                   ),
                 ),

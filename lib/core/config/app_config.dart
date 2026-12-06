@@ -7,22 +7,27 @@ class AppConfig {
 
   // App metadata
   static const String appName = 'BlightScan';
-  static const String appVersion = '1.0.0';
-  static const String buildNumber = '1';
+  static const String appVersion = '1.1.0';
+  static const String buildNumber = '2';
 
   // Firebase configuration
   static const bool enableFirebase = true;
   static const String firebaseProjectId = 'blightscan-2026';
 
   // ML model configuration
-  static const String mlModelName = 'blightscan_tomato_late_blight_v1.0';
+  static const String mlModelName = 'model_v3_internal_demo_float32';
   static const String mlModelAssetPath =
-      'assets/models/blightscan_model.tflite';
+      'assets/models/blightscan_v3_demo_float32.tflite';
   static const String mlLabelsAssetPath = 'assets/models/labels.txt';
-  static const String mlModelOutputClass = 'Tomato Late Blight';
+  static const String mlModelOutputClass = 'Late Blight';
   static const double mlConfidenceThreshold = 0.60;
   static const int mlInputImageSize = 224;
-  static const bool usesFallbackModel = true;
+  static const bool usesFallbackModel = false;
+  // Explicit presentation samples; never treated as trained model predictions.
+  static const bool enableDemoMode = bool.fromEnvironment(
+    'DEMO_MODE',
+    defaultValue: true,
+  );
 
   // Feature flags
   static const bool enableOfflineMode = true;
@@ -30,7 +35,7 @@ class AppConfig {
   static const bool enableCrashReporting = false;
 
   // UI Configuration
-  static const bool enableDarkMode = false;
+  static const bool enableDarkMode = true;
   static const bool forcePortraitOnly = true;
   static const bool enableSearchFunctionality = true;
 
@@ -49,8 +54,10 @@ class AppConfig {
 
   /// Environment configuration
   static String get environmentName {
-    const String env =
-        String.fromEnvironment('ENV', defaultValue: 'production');
+    const String env = String.fromEnvironment(
+      'ENV',
+      defaultValue: 'production',
+    );
     return env;
   }
 
@@ -75,10 +82,14 @@ class AppConfig {
   static bool validateConfiguration() {
     if (isProduction) {
       // Production validations
-      assert(mlConfidenceThreshold >= 0.5,
-          'Low confidence threshold for production');
-      assert(!enableDebugLogging,
-          'Debug logging should be disabled in production');
+      assert(
+        mlConfidenceThreshold >= 0.5,
+        'Low confidence threshold for production',
+      );
+      assert(
+        !enableDebugLogging,
+        'Debug logging should be disabled in production',
+      );
     }
     return true;
   }

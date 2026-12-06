@@ -1,9 +1,14 @@
 class InputValidators {
   InputValidators._();
 
-  static final RegExp _emailPattern = RegExp(
-    r'^[\w-.]+@([\w-]+\.)+[\w-]{2,}$',
-  );
+  static String? phone(String? value) {
+    final cleaned = (value ?? '').replaceAll(RegExp(r'[\s()\-]'), '');
+    return RegExp(r'^\+?[0-9]{10,15}$').hasMatch(cleaned)
+        ? null
+        : 'Enter a valid phone number (10–15 digits)';
+  }
+
+  static final RegExp _emailPattern = RegExp(r'^[\w-.]+@([\w-]+\.)+[\w-]{2,}$');
 
   static String? email(String? value) {
     final email = value?.trim() ?? '';

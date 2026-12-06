@@ -1,15 +1,17 @@
 import 'dart:async';
+
+import '../../../../core/exceptions/app_exceptions.dart';
+
 import 'dart:io';
+
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../../core/services/image_quality_checker.dart';
 import '../../../../core/services/image_quality_classifier.dart';
 import '../../../../core/services/image_quality_config.dart';
-import '../../../../core/services/image_quality_result.dart';
 import '../../../../core/repositories/plant_disease_repository.dart';
 import '../../../../core/services/scan_history_service.dart';
 import '../../domain/models/scan_result.dart';
@@ -26,30 +28,28 @@ class ScanController extends ChangeNotifier with WidgetsBindingObserver {
   CameraController? _cameraController;
   bool _isInitialized = false;
   XFile? _capturedImage;
+  Uint8List? _checkedBytes;
   ScanUIState _currentState = ScanUIState.idle;
   String? _initError;
 
-  final ImageQualityChecker _qualityChecker = ImageQualityChecker(
-    config: ImageQualityConfig.plantAnalysis,
-  );
   final ImageQualityClassifier _qualityClassifier = ImageQualityClassifier(
     config: ImageQualityConfig.plantAnalysis,
   );
 
-  ImageQualityResult? _qualityResult;
   ImageQualityClassification? _qualityClassification;
   bool _isBusy = false;
 
-  double _analysisProgress = 0.0;
   String _statusMessage = 'Preparing image...';
-  String _statusSubtitle = 'Preparing a precise diagnosis for your leaf';
+  String _statusSubtitle = 'Running the model on your device';
   FlashMode _flashMode = FlashMode.off;
 
-  Timer? _analysisTimer;
   bool _disposed = false;
   bool _isInitializing = false;
   bool _analysisInProgress = false;
   bool _pickingImage = false;
+  bool _foreground = true;
+  int _cameraGeneration = 0;
+  Future<void> _cameraRelease = Future.value();
   int _operationId = 0;
 
   void _notify() {
@@ -64,49 +64,99 @@ class ScanController extends ChangeNotifier with WidgetsBindingObserver {
   XFile? get capturedImage => _capturedImage;
   ScanUIState get currentState => _currentState;
   String? get initError => _initError;
-  ImageQualityResult? get qualityResult => _qualityResult;
   ImageQualityClassification? get qualityClassification =>
       _qualityClassification;
   bool get isBusy => _isBusy;
-  double get analysisProgress => _analysisProgress;
   String get statusMessage => _statusMessage;
   String get statusSubtitle => _statusSubtitle;
   FlashMode get flashMode => _flashMode;
 
-  Future<void> initializeCamera() async {
-    if (_disposed || _isInitialized || _isInitializing) return;
-    _isInitializing = true;
-    try {
-      final cameras = await availableCameras();
-      if (_disposed) return;
-      if (cameras.isNotEmpty) {
-        final controller = CameraController(
-          cameras[0],
-          ResolutionPreset.high,
-          enableAudio: false,
-          imageFormatGroup: ImageFormatGroup.nv21,
-        );
-        await controller.initialize();
-        if (_disposed) {
-          await controller.dispose();
+  Future<void> openScanner() async {
+    if (!kIsWeb && Platform.isAndroid) {
+      final operation = _operationId;
+      _isBusy = true;
+      try {
+        final lost = await ImagePicker().retrieveLostData();
+        final files = lost.files;
+        if (!_isActive(operation)) return;
+        if (files != null && files.isNotEmpty) {
+          _capturedImage = files.first;
+          _currentState = ScanUIState.qualityCheck;
+          _notify();
+          await _classifyImageQuality(files.first.path, operation);
           return;
         }
-        _cameraController = controller;
-        _isInitialized = true;
-        _initError = null;
-        _notify();
-      } else {
-        _initError = 'No cameras available on this device';
+      } catch (_) {
+        // The gallery remains available when Android has no recoverable file.
+      } finally {
+        _isBusy = false;
         _notify();
       }
-    } catch (e) {
-      if (_disposed) return;
-      debugPrint('Camera initialization error: $e');
-      _initError = 'Camera permission denied or camera unavailable';
-      _isInitialized = false;
+    }
+    await initializeCamera();
+  }
+
+  bool get _canOpenCamera =>
+      !_disposed &&
+      _foreground &&
+      !_pickingImage &&
+      _currentState == ScanUIState.idle;
+
+  Future<void> initializeCamera() async {
+    if (!_canOpenCamera || _isInitialized || _isInitializing) return;
+    _isInitializing = true;
+    final generation = _cameraGeneration;
+    CameraController? candidate;
+    bool current() => _canOpenCamera && generation == _cameraGeneration;
+    try {
+      await _cameraRelease;
+      if (!current()) return;
+      final cameras = await availableCameras();
+      if (!current()) return;
+      if (cameras.isEmpty) {
+        _initError = 'No cameras available on this device';
+        _notify();
+        return;
+      }
+      final camera = cameras.firstWhere(
+        (camera) => camera.lensDirection == CameraLensDirection.back,
+        orElse: () => cameras.first,
+      );
+      candidate = CameraController(
+        camera,
+        ResolutionPreset.high,
+        enableAudio: false,
+        imageFormatGroup: ImageFormatGroup.nv21,
+      );
+      await candidate.initialize();
+      if (!current()) return;
+      _cameraController = candidate;
+      candidate = null; // Ownership transferred to the screen.
+      _flashMode = FlashMode.off;
+      _isInitialized = true;
+      _initError = null;
       _notify();
+    } catch (_) {
+      if (current()) {
+        _initError = 'Camera permission denied or camera unavailable';
+        _isInitialized = false;
+        _notify();
+      }
     } finally {
+      if (candidate != null) await _releaseCamera(candidate);
       _isInitializing = false;
+      // A resume may have happened while the old initialization was pending.
+      if (generation != _cameraGeneration && _canOpenCamera) {
+        unawaited(initializeCamera());
+      }
+    }
+  }
+
+  Future<void> _releaseCamera(CameraController controller) async {
+    try {
+      await controller.dispose();
+    } catch (_) {
+      if (kDebugMode) debugPrint('Camera release failed');
     }
   }
 
@@ -117,29 +167,43 @@ class ScanController extends ChangeNotifier with WidgetsBindingObserver {
       case AppLifecycleState.inactive:
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
+        _foreground = false;
         // The native gallery temporarily backgrounds this screen. Its result
         // still belongs to the current operation when the picker returns.
-        if (!_pickingImage) _operationId++;
+        if (!_pickingImage) {
+          _operationId++;
+          if (_currentState == ScanUIState.analyzing) {
+            _currentState = ScanUIState.preview;
+          }
+          if (_currentState == ScanUIState.qualityCheck) {
+            _currentState = ScanUIState.idle;
+            _capturedImage = null;
+            _checkedBytes = null;
+          }
+        }
         _disposeCameraForLifecycle();
         break;
       case AppLifecycleState.resumed:
-        if (!_isInitialized &&
-            !_isInitializing &&
-            !_pickingImage &&
-            _currentState == ScanUIState.idle) {
-          initializeCamera();
-        }
+        _foreground = true;
+        unawaited(initializeCamera());
         break;
       case AppLifecycleState.detached:
+        _foreground = false;
+        _operationId++;
+        _disposeCameraForLifecycle();
         break;
     }
   }
 
   void _disposeCameraForLifecycle() {
+    _cameraGeneration++;
     final controller = _cameraController;
     _cameraController = null;
     _isInitialized = false;
-    if (controller != null) unawaited(controller.dispose());
+    _flashMode = FlashMode.off;
+    if (controller != null) {
+      _cameraRelease = _cameraRelease.then((_) => _releaseCamera(controller));
+    }
     _notify();
   }
 
@@ -147,15 +211,16 @@ class ScanController extends ChangeNotifier with WidgetsBindingObserver {
     final controller = _cameraController;
     if (_disposed || controller == null || !_isInitialized) return;
     try {
-      final newMode =
-          _flashMode == FlashMode.off ? FlashMode.torch : FlashMode.off;
+      final newMode = _flashMode == FlashMode.off
+          ? FlashMode.torch
+          : FlashMode.off;
       await controller.setFlashMode(newMode);
       if (_disposed || controller != _cameraController) return;
       _flashMode = newMode;
       await HapticFeedback.lightImpact();
       _notify();
     } catch (e) {
-      debugPrint('Flash error: $e');
+      if (kDebugMode) debugPrint('Flash failed: ${e.runtimeType}');
     }
   }
 
@@ -177,7 +242,7 @@ class ScanController extends ChangeNotifier with WidgetsBindingObserver {
       await _classifyImageQuality(image.path, operationId);
     } catch (e) {
       if (!_isActive(operationId)) return;
-      debugPrint('Capture failed: $e');
+      if (kDebugMode) debugPrint('Capture failed: ${e.runtimeType}');
       _isBusy = false;
       _notify();
       rethrow;
@@ -193,11 +258,11 @@ class ScanController extends ChangeNotifier with WidgetsBindingObserver {
     _isBusy = true;
     _pickingImage = true;
     _notify();
-    await HapticFeedback.lightImpact();
-
     try {
-      final pickedFile =
-          await ImagePicker().pickImage(source: ImageSource.gallery);
+      await HapticFeedback.lightImpact();
+      final pickedFile = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+      );
       if (pickedFile == null || !_isActive(operationId)) return;
 
       _capturedImage = XFile(pickedFile.path);
@@ -216,39 +281,43 @@ class ScanController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void retake() {
-    if (_disposed) return;
+    if (_disposed || _isBusy) return;
     _operationId++;
     _analysisInProgress = false;
-    _cancelAnalysis();
     _capturedImage = null;
-    _qualityResult = null;
+    _checkedBytes = null;
     _qualityClassification = null;
     _currentState = ScanUIState.idle;
-    _analysisProgress = 0.0;
     _statusMessage = 'Preparing image...';
-    _statusSubtitle = 'Preparing a precise diagnosis for your leaf';
+    _statusSubtitle = 'Running the model on your device';
     if (!_isInitialized) unawaited(initializeCamera());
     _notify();
   }
 
   Future<void> _classifyImageQuality(String imagePath, int operationId) async {
+    _checkedBytes = null;
     try {
+      late final ImageQualityClassification quality;
       if (kIsWeb) {
-        _qualityClassification = const ImageQualityClassification(
+        quality = const ImageQualityClassification(
           level: ImageQualityLevel.poor,
           metrics: [],
           suggestions: ['Web does not support quality analysis.'],
           processingTime: Duration.zero,
-          isAcceptable: true,
+          isAcceptable: false,
         );
       } else {
-        final bytes = await File(imagePath).readAsBytes();
-        _qualityClassification = await _qualityClassifier.classify(
+        final bytes = await _readPhoto(imagePath);
+        quality = await _qualityClassifier.classify(
           bytes,
           fileName: imagePath.split('/').last,
         );
+        if (_isActive(operationId) && quality.isAcceptable) {
+          _checkedBytes = bytes;
+        }
       }
       if (!_isActive(operationId)) return;
+      _qualityClassification = quality;
       _currentState = ScanUIState.preview;
       _notify();
     } catch (e) {
@@ -257,105 +326,114 @@ class ScanController extends ChangeNotifier with WidgetsBindingObserver {
       _qualityClassification = ImageQualityClassification(
         level: ImageQualityLevel.poor,
         metrics: [],
-        suggestions: ['Error analyzing image.'],
+        suggestions: [
+          e is FormatException ? e.message : 'Error analyzing image.',
+        ],
         processingTime: Duration.zero,
         isAcceptable: false,
-        error: e.toString(),
+        error: e.runtimeType.toString(),
       );
-      _notify();
-    }
-  }
-
-  Future<bool> prepareForAnalysis() async {
-    if (_disposed || _isBusy || _analysisInProgress || _capturedImage == null) {
-      return false;
-    }
-    final operationId = _operationId;
-    _isBusy = true;
-    _currentState = ScanUIState.qualityCheck;
-    _analysisProgress = 0.0;
-    _notify();
-
-    try {
-      if (kIsWeb) {
-        _qualityResult = ImageQualityResult(
-          imageId: 'web_placeholder',
-          fileName: '',
-          fileSizeBytes: 0,
-          format: 'unknown',
-          width: 0,
-          height: 0,
-          colorDepth: 0,
-          metrics: const [],
-          timestamp: DateTime.now(),
-          processingTime: Duration.zero,
-          isValid: true,
-        );
-      } else {
-        final bytes = await File(_capturedImage!.path).readAsBytes();
-        _qualityResult = await _qualityChecker.validateFromBytes(
-          bytes,
-          fileName: _capturedImage!.path.split('/').last,
-        );
-      }
-
-      _notify();
-      return _isActive(operationId);
-    } finally {
-      _isBusy = false;
       _notify();
     }
   }
 
   Future<ScanResult?> startAnalysis() async {
-    if (_disposed || _analysisInProgress || _capturedImage == null) return null;
+    if (_disposed ||
+        _isBusy ||
+        _analysisInProgress ||
+        _capturedImage == null ||
+        _checkedBytes == null ||
+        _qualityClassification?.isAcceptable != true) {
+      return null;
+    }
     final operationId = _operationId;
     _analysisInProgress = true;
     _isBusy = true;
 
     _currentState = ScanUIState.analyzing;
-    _analysisProgress = 0.0;
+
+    final photo = _capturedImage!;
+    final owner = historyService.authSession.currentUser?.uid;
+    final quality = _qualityClassification!;
+    _statusMessage = 'Analyzing leaf photo';
+    _statusSubtitle = 'Running the model on your device';
     _notify();
-
-    final analysisStartedAt = DateTime.now();
-    _startProgressSimulation(operationId);
-
     try {
-      final bytes = await File(_capturedImage!.path).readAsBytes();
-      final analysis = await PlantDiseaseRepository().analyzeImage(bytes);
+      final bytes = _checkedBytes!;
+      if (!_isActive(operationId)) return null;
+      final analysis = await PlantDiseaseRepository().analyzeImage(
+        bytes,
+        acceptedQuality: quality,
+      );
 
       if (!analysis.success ||
           analysis.prediction == null ||
           analysis.details == null) {
-        throw Exception(analysis.errorMessage ?? 'Analysis failed.');
+        throw MLException(message: analysis.errorMessage ?? 'Analysis failed.');
       }
 
+      if (!_isActive(operationId)) return null;
       final prediction = analysis.prediction!;
       final details = analysis.details!;
-      final isHealthy = prediction.isHealthy;
+      final label = prediction.diseaseType;
+      final isHealthy = label == 'Healthy';
+      final isLateBlight = label == 'Late Blight';
+      // The third class does not identify a specific illness; uncertain
+      // predictions also need human review, not a Late Blight treatment plan.
+      final needsReview = !isHealthy && !isLateBlight;
 
       final result = ScanResult(
-        imagePath: _capturedImage!.path,
-        diseaseName: isHealthy ? 'Healthy Tomato Leaf' : 'Tomato Late Blight',
+        imagePath: photo.path,
+        diseaseName: isHealthy
+            ? 'Healthy pattern'
+            : isLateBlight
+            ? 'Possible Late Blight'
+            : label,
         cropName: 'Tomato',
         confidenceScore: prediction.confidence,
-        severity: isHealthy ? 'none' : details.severity.toLowerCase(),
-        status: isHealthy ? 'healthy' : 'diseased',
+        modelScores: {
+          for (final p in prediction.allPredictions) p.label: p.confidence,
+        },
+        photoQuality: {
+          for (final metric in quality.metrics)
+            if (metric.name == 'brightness' && metric.value != null)
+              'brightness': metric.value!,
+        },
+        severity: 'not assessed',
+        status: needsReview ? 'review' : (isHealthy ? 'healthy' : 'diseased'),
         description: details.description,
       );
 
-      final elapsed = DateTime.now().difference(analysisStartedAt);
-      if (elapsed < const Duration(milliseconds: 700)) {
-        await Future.delayed(const Duration(milliseconds: 700) - elapsed);
+      if (owner != historyService.authSession.currentUser?.uid) {
+        throw StateError('Account changed during scan');
       }
-      if (!_isActive(operationId)) return null;
-      _completeProgressSimulation();
-      await historyService.saveScan(result, treatmentPlan: details.treatment);
-      if (!_isActive(operationId)) return null;
-      return result;
+      _statusMessage = 'Saving scan';
+      _statusSubtitle = 'Storing this result on your device';
+      _notify();
+      final record = await historyService
+          .saveScan(result, treatmentPlan: details.treatment, photoBytes: bytes)
+          .catchError((Object e, StackTrace _) {
+            if (kDebugMode) debugPrint('History save failed: ${e.runtimeType}');
+            throw RepositoryException(
+              message: 'Analysis finished, but the result could not be saved to History. Check available storage and retry.',
+            );
+          });
+      if (!_isActive(operationId) ||
+          owner != historyService.authSession.currentUser?.uid) {
+        // A completed record stays in History. Do not navigate or rerun it.
+        if (!_disposed) {
+          _capturedImage = null;
+          _checkedBytes = null;
+          _qualityClassification = null;
+          _currentState = ScanUIState.idle;
+          unawaited(initializeCamera());
+        }
+        return null;
+      }
+      // Use the persistent copy, not the camera/picker cache path.
+      return result.copyWith(imagePath: record.imagePath);
     } catch (e) {
       if (!_isActive(operationId)) return null;
-      _cancelAnalysis();
       _currentState = ScanUIState.preview;
       _notify();
       rethrow;
@@ -366,63 +444,16 @@ class ScanController extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  void _startProgressSimulation(int operationId) {
-    _analysisTimer?.cancel();
-    const interval = Duration(milliseconds: 40);
-
-    final stages = [
-      _ProgressStage(0.0, 0.15, 260, 'Preparing image...',
-          'Preparing a precise diagnosis'),
-      _ProgressStage(0.15, 0.35, 520, 'Checking quality...',
-          'Evaluating lighting and focus'),
-      _ProgressStage(
-          0.35, 0.60, 680, 'Enhancing image...', 'Sharpening features'),
-      _ProgressStage(0.60, 0.80, 900, 'Running AI...',
-          'Comparing against detection model'),
-      _ProgressStage(0.80, 0.95, 760, 'Detecting...', 'Identifying symptoms'),
-      _ProgressStage(0.94, 0.96, 420, 'Finalizing...', 'Preparing results'),
-    ];
-
-    int currentStageIndex = 0;
-    int stageTick = 0;
-
-    _analysisTimer = Timer.periodic(interval, (timer) {
-      if (!_isActive(operationId)) {
-        timer.cancel();
-        return;
-      }
-      stageTick++;
-
-      final stage = stages[currentStageIndex];
-      final stageTicks = stage.durationMs ~/ 40;
-
-      _analysisProgress =
-          stage.from + (stage.to - stage.from) * (stageTick / stageTicks);
-      _statusMessage = stage.title;
-      _statusSubtitle = stage.subtitle;
-
-      if (stageTick >= stageTicks) {
-        if (currentStageIndex < stages.length - 1) {
-          currentStageIndex++;
-          stageTick = 0;
-        } else {
-          timer.cancel();
-        }
-      }
-      _notify();
-    });
-  }
-
-  void _completeProgressSimulation() {
-    _analysisTimer?.cancel();
-    _analysisProgress = 1.0;
-    _statusMessage = 'Analysis complete.';
-    _statusSubtitle = 'Your results are ready.';
-    _notify();
-  }
-
-  void _cancelAnalysis() {
-    _analysisTimer?.cancel();
+  Future<Uint8List> _readPhoto(String path) async {
+    final file = File(path);
+    if (await file.length() > 16 * 1024 * 1024) {
+      throw const FormatException('Select a photo smaller than 16 MB.');
+    }
+    final bytes = await file.readAsBytes();
+    if (bytes.length > 16 * 1024 * 1024) {
+      throw const FormatException('Select a photo smaller than 16 MB.');
+    }
+    return bytes;
   }
 
   @override
@@ -430,32 +461,16 @@ class ScanController extends ChangeNotifier with WidgetsBindingObserver {
     _disposed = true;
     _operationId++;
     WidgetsBinding.instance.removeObserver(this);
-    _analysisTimer?.cancel();
-    _analysisTimer = null;
 
-    final controller = _cameraController;
-    _cameraController = null;
-    if (controller != null) unawaited(controller.dispose());
+    _disposeCameraForLifecycle();
 
     _capturedImage = null;
-    _qualityResult = null;
+    _checkedBytes = null;
     _qualityClassification = null;
 
     _isInitialized = false;
     _isBusy = false;
-    _analysisProgress = 0.0;
 
     super.dispose();
   }
-}
-
-class _ProgressStage {
-  final double from;
-  final double to;
-  final int durationMs;
-  final String title;
-  final String subtitle;
-
-  _ProgressStage(
-      this.from, this.to, this.durationMs, this.title, this.subtitle);
 }

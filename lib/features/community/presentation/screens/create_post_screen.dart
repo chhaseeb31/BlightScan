@@ -1,8 +1,12 @@
+import 'package:blightscan/core/localization/app_text.dart';
+
 import 'dart:io';
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/services/auth_session_service.dart';
@@ -23,8 +27,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   bool _isSubmitting = false;
 
   Future<void> _pickImage() async {
-    final image =
-        await _picker.pickImage(source: ImageSource.gallery, imageQuality: 70);
+    final image = await _picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 70,
+    );
     if (image != null && mounted) {
       setState(() => _selectedImage = File(image.path));
     }
@@ -34,9 +40,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     if (_isSubmitting) return;
     final caption = _captionController.text.trim();
     if (caption.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please add a caption')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: AppText('Please add a caption')));
       return;
     }
 
@@ -52,8 +58,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           setState(() => _isSubmitting = false);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(service.uploadError ??
-                  'Image upload failed. Please try again.'),
+              content: AppText(
+                service.uploadError ?? 'Image upload failed. Please try again.',
+              ),
             ),
           );
         }
@@ -74,7 +81,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Failed to create post. Please try again.'),
+            content: AppText('Failed to create post. Please try again.'),
           ),
         );
       }
@@ -90,7 +97,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppPalette(context).background,
       appBar: GSAppBar(
         title: 'New Post',
         actions: [
@@ -100,10 +107,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2))
-                : const Text('Post',
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const AppText(
+                    'Post',
                     style: TextStyle(
-                        fontWeight: FontWeight.bold, color: AppColors.primary)),
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primary,
+                    ),
+                  ),
           ),
         ],
       ),
@@ -116,8 +128,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               children: [
                 CircleAvatar(
                   radius: 20,
-                  backgroundColor: AppColors.primarySurface,
-                  child: Text(authSession.displayName[0].toUpperCase()),
+                  backgroundColor: AppPalette(context).primarySurface,
+                  child: AppText(authSession.displayName[0].toUpperCase()),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -125,11 +137,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     controller: _captionController,
                     maxLines: null,
                     maxLength: 5000,
-                    decoration: const InputDecoration(
-                      hintText: 'What\'s happening with your tomatoes?',
+                    decoration: InputDecoration(
+                      hintText: tr(
+                        context,
+                        'What\'s happening with your tomatoes?',
+                      ),
                       border: InputBorder.none,
                     ),
-                    style: AppTextStyles.bodyLarge,
+                    style: AppTypography(context).bodyLarge,
                   ),
                 ),
               ],
@@ -140,8 +155,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(16),
-                    child: Image.file(_selectedImage!,
-                        width: double.infinity, height: 300, fit: BoxFit.cover),
+                    child: Image.file(
+                      _selectedImage!,
+                      width: double.infinity,
+                      height: 300,
+                      fit: BoxFit.cover,
+                    ),
                   ),
                   Positioned(
                     top: 8,
@@ -160,19 +179,28 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   height: 200,
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: AppColors.backgroundSecondary,
+                    color: AppPalette(context).backgroundSecondary,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                        color: AppColors.border, style: BorderStyle.solid),
+                      color: AppPalette(context).border,
+                      style: BorderStyle.solid,
+                    ),
                   ),
-                  child: const Column(
+                  child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.add_a_photo_outlined,
-                          size: 48, color: AppColors.textSecondary),
-                      SizedBox(height: 8),
-                      Text('Add Photo',
-                          style: TextStyle(color: AppColors.textSecondary)),
+                      Icon(
+                        Icons.add_a_photo_outlined,
+                        size: 48,
+                        color: AppPalette(context).textSecondary,
+                      ),
+                      const SizedBox(height: 8),
+                      AppText(
+                        'Add Photo',
+                        style: TextStyle(
+                          color: AppPalette(context).textSecondary,
+                        ),
+                      ),
                     ],
                   ),
                 ),

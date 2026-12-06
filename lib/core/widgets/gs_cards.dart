@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:blightscan/core/localization/app_text.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
 import '../constants/app_text_styles.dart';
@@ -8,7 +10,7 @@ class GSCard extends StatelessWidget {
   final Widget child;
   final EdgeInsets? padding;
   final double borderRadius;
-  final Color backgroundColor;
+  final Color? backgroundColor;
   final VoidCallback? onTap;
   final Border? border;
 
@@ -17,7 +19,7 @@ class GSCard extends StatelessWidget {
     required this.child,
     this.padding,
     this.borderRadius = AppRadius.card,
-    this.backgroundColor = AppColors.surface,
+    this.backgroundColor,
     this.onTap,
     this.border,
   });
@@ -29,9 +31,10 @@ class GSCard extends StatelessWidget {
       child: Container(
         padding: padding ?? const EdgeInsets.all(AppSpacing.cardPadding),
         decoration: BoxDecoration(
-          color: backgroundColor,
+          color: backgroundColor ?? AppPalette(context).surface,
           borderRadius: BorderRadius.circular(borderRadius),
-          border: border ?? Border.all(color: AppColors.border, width: 1),
+          border:
+              border ?? Border.all(color: AppPalette(context).border, width: 1),
           boxShadow: const [
             BoxShadow(
               color: Color(0x0A000000),
@@ -52,11 +55,12 @@ class GSTag extends StatelessWidget {
   final Color color;
   final Color? textColor;
 
-  const GSTag(
-      {super.key,
-      required this.label,
-      this.color = AppColors.primarySurface,
-      this.textColor});
+  const GSTag({
+    super.key,
+    required this.label,
+    this.color = AppColors.primary,
+    this.textColor,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -66,12 +70,10 @@ class GSTag extends StatelessWidget {
         color: color.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(AppRadius.chip),
       ),
-      child: Text(
+      child: AppText(
         label,
-        style: AppTextStyles.labelSmall.copyWith(
-          color: textColor ?? color,
-          fontWeight: FontWeight.w600,
-        ),
+        style: AppTypography(context).labelSmall
+            .copyWith(color: textColor ?? color, fontWeight: FontWeight.w600),
       ),
     );
   }

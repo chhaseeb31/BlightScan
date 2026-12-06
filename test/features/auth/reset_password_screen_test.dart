@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:blightscan/features/auth/presentation/screens/reset_password_screen.dart';
 import 'package:blightscan/core/widgets/gs_button.dart';
@@ -6,13 +6,10 @@ import 'package:blightscan/core/widgets/gs_input_field.dart';
 
 void main() {
   group('ResetPasswordScreen Widget Tests', () {
-    testWidgets('renders all required UI elements',
-        (WidgetTester tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: ResetPasswordScreen(),
-        ),
-      );
+    testWidgets('renders all required UI elements', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: ResetPasswordScreen()));
 
       expect(find.text('Secure Your Account'), findsOneWidget);
       expect(find.text('New Password'), findsOneWidget);
@@ -22,13 +19,10 @@ void main() {
       expect(find.text('Save New Password'), findsOneWidget);
     });
 
-    testWidgets('shows validation error for empty password',
-        (WidgetTester tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: ResetPasswordScreen(),
-        ),
-      );
+    testWidgets('shows validation error for empty password', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: ResetPasswordScreen()));
 
       await tester.tap(find.byType(GSButton));
       await tester.pumpAndSettle();
@@ -36,13 +30,10 @@ void main() {
       expect(find.text('Please create a password'), findsOneWidget);
     });
 
-    testWidgets('shows validation error for short password',
-        (WidgetTester tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: ResetPasswordScreen(),
-        ),
-      );
+    testWidgets('shows validation error for short password', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: ResetPasswordScreen()));
 
       final passwordField = find.byType(GSInputField).first;
       await tester.enterText(passwordField, 'short');
@@ -51,16 +42,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-          find.text('Password must be at least 8 characters'), findsOneWidget);
+        find.text('Password must be at least 8 characters'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('shows validation error for password without uppercase',
-        (WidgetTester tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: ResetPasswordScreen(),
-        ),
-      );
+    testWidgets('shows validation error for password without uppercase', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: ResetPasswordScreen()));
 
       final passwordField = find.byType(GSInputField).first;
       await tester.enterText(passwordField, 'password123');
@@ -68,17 +58,16 @@ void main() {
       await tester.tap(find.byType(GSButton));
       await tester.pumpAndSettle();
 
-      expect(find.text('Password must contain at least one uppercase letter'),
-          findsOneWidget);
+      expect(
+        find.text('Password must contain at least one uppercase letter'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('shows validation error for password without lowercase',
-        (WidgetTester tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: ResetPasswordScreen(),
-        ),
-      );
+    testWidgets('shows validation error for password without lowercase', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: ResetPasswordScreen()));
 
       final passwordField = find.byType(GSInputField).first;
       await tester.enterText(passwordField, 'PASSWORD123');
@@ -86,17 +75,16 @@ void main() {
       await tester.tap(find.byType(GSButton));
       await tester.pumpAndSettle();
 
-      expect(find.text('Password must contain at least one lowercase letter'),
-          findsOneWidget);
+      expect(
+        find.text('Password must contain at least one lowercase letter'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('shows validation error for password without number',
-        (WidgetTester tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: ResetPasswordScreen(),
-        ),
-      );
+    testWidgets('shows validation error for password without number', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: ResetPasswordScreen()));
 
       final passwordField = find.byType(GSInputField).first;
       await tester.enterText(passwordField, 'PasswordABC');
@@ -104,17 +92,16 @@ void main() {
       await tester.tap(find.byType(GSButton));
       await tester.pumpAndSettle();
 
-      expect(find.text('Password must contain at least one number'),
-          findsOneWidget);
+      expect(
+        find.text('Password must contain at least one number'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('shows validation error when passwords do not match',
-        (WidgetTester tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: ResetPasswordScreen(),
-        ),
-      );
+    testWidgets('shows validation error when passwords do not match', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: ResetPasswordScreen()));
 
       final passwordField = find.byType(GSInputField).first;
       await tester.enterText(passwordField, 'Password123');

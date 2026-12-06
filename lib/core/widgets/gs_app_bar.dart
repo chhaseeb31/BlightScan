@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:blightscan/core/localization/app_text.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
 import '../constants/app_text_styles.dart';
@@ -11,7 +13,7 @@ class GSAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showBack;
   final List<Widget>? actions;
   final Widget? leading;
-  final Color backgroundColor;
+  final Color? backgroundColor;
   final VoidCallback? onBackPressed;
   final String? fallbackRoute;
 
@@ -21,7 +23,7 @@ class GSAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.showBack = true,
     this.actions,
     this.leading,
-    this.backgroundColor = AppColors.background,
+    this.backgroundColor,
     this.onBackPressed,
     this.fallbackRoute,
   });
@@ -32,18 +34,18 @@ class GSAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      backgroundColor: backgroundColor,
+      backgroundColor: backgroundColor ?? AppPalette(context).background,
       elevation: 0,
       centerTitle: true,
       automaticallyImplyLeading: false,
       leading: showBack
           ? (leading ??
-              SafeBackButton(
-                fallbackRoute: fallbackRoute,
-                onPressed: onBackPressed,
-              ))
+                SafeBackButton(
+                  fallbackRoute: fallbackRoute,
+                  onPressed: onBackPressed,
+                ))
           : leading,
-      title: Text(title, style: AppTextStyles.appBarTitle),
+      title: AppText(title, style: AppTypography(context).appBarTitle),
       actions: actions,
     );
   }
@@ -63,9 +65,9 @@ class GSBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.bottomNavBackground,
-        boxShadow: [
+      decoration: BoxDecoration(
+        color: AppPalette(context).bottomNavBackground,
+        boxShadow: const [
           BoxShadow(
             color: Color(0x1A000000),
             blurRadius: 20,
@@ -80,30 +82,34 @@ class GSBottomNav extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _NavItem(
-                  icon: Icons.home_rounded,
-                  label: 'Home',
-                  index: 0,
-                  currentIndex: currentIndex,
-                  onTap: onTap),
+                icon: Icons.home_rounded,
+                label: 'Home',
+                index: 0,
+                currentIndex: currentIndex,
+                onTap: onTap,
+              ),
               _NavItem(
-                  icon: Icons.shield_outlined,
-                  label: 'Diagnose',
-                  index: 1,
-                  currentIndex: currentIndex,
-                  onTap: onTap),
+                icon: Icons.shield_outlined,
+                label: 'Diagnose',
+                index: 1,
+                currentIndex: currentIndex,
+                onTap: onTap,
+              ),
               _CameraNavItem(onTap: () => onTap(2)),
               _NavItem(
-                  icon: Icons.history_outlined,
-                  label: 'History',
-                  index: 3,
-                  currentIndex: currentIndex,
-                  onTap: onTap),
+                icon: Icons.history_outlined,
+                label: 'History',
+                index: 3,
+                currentIndex: currentIndex,
+                onTap: onTap,
+              ),
               _NavItem(
-                  icon: Icons.person_outline_rounded,
-                  label: 'Account',
-                  index: 4,
-                  currentIndex: currentIndex,
-                  onTap: onTap),
+                icon: Icons.person_outline_rounded,
+                label: 'Account',
+                index: 4,
+                currentIndex: currentIndex,
+                onTap: onTap,
+              ),
             ],
           ),
         ),
@@ -143,15 +149,15 @@ class _NavItem extends StatelessWidget {
               size: 24,
               color: isActive
                   ? AppColors.bottomNavActive
-                  : AppColors.bottomNavInactive,
+                  : AppPalette(context).bottomNavInactive,
             ),
             const SizedBox(height: 4),
-            Text(
+            AppText(
               label,
-              style: AppTextStyles.labelSmall.copyWith(
+              style: AppTypography(context).labelSmall.copyWith(
                 color: isActive
                     ? AppColors.bottomNavActive
-                    : AppColors.bottomNavInactive,
+                    : AppPalette(context).bottomNavInactive,
                 fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
               ),
             ),
@@ -200,18 +206,25 @@ class GSSectionHeader extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(title, style: AppTextStyles.headlineSmall),
+        AppText(title, style: AppTypography(context).headlineSmall),
         if (onViewAll != null)
           GestureDetector(
             onTap: onViewAll,
             child: Row(
               children: [
-                Text('View All',
-                    style: AppTextStyles.labelMedium.copyWith(
-                        color: AppColors.primary, fontWeight: FontWeight.w600)),
+                AppText(
+                  'View All',
+                  style: AppTypography(context).labelMedium.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const SizedBox(width: 4),
-                const Icon(Icons.arrow_forward_rounded,
-                    size: 16, color: AppColors.primary),
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 16,
+                  color: AppColors.primary,
+                ),
               ],
             ),
           ),
@@ -230,12 +243,16 @@ class GSDividerWithText extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Expanded(child: Divider(color: AppColors.border, thickness: 1)),
+        Expanded(
+          child: Divider(color: AppPalette(context).border, thickness: 1),
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(text, style: AppTextStyles.bodySmall),
+          child: AppText(text, style: AppTypography(context).bodySmall),
         ),
-        const Expanded(child: Divider(color: AppColors.border, thickness: 1)),
+        Expanded(
+          child: Divider(color: AppPalette(context).border, thickness: 1),
+        ),
       ],
     );
   }

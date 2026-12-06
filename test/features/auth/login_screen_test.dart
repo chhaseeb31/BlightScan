@@ -1,17 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:blightscan/features/auth/presentation/screens/login_screen.dart';
 import 'package:blightscan/core/widgets/gs_input_field.dart';
 
 void main() {
   group('LoginScreen Widget Tests', () {
-    testWidgets('renders all required UI elements',
-        (WidgetTester tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: LoginScreen(),
-        ),
-      );
+    testWidgets('renders all required UI elements', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
 
       expect(find.text('Welcome Back'), findsOneWidget);
       expect(find.text("Let's check your tomato leaves today"), findsOneWidget);
@@ -23,11 +20,7 @@ void main() {
     });
 
     testWidgets('toggles remember me state', (WidgetTester tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: LoginScreen(),
-        ),
-      );
+      await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
 
       expect(find.byIcon(Icons.check_rounded), findsOneWidget);
 

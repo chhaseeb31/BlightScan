@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:blightscan/core/localization/app_text.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
 import '../constants/app_text_styles.dart';
@@ -26,8 +28,9 @@ class GSEmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding:
-            const EdgeInsets.symmetric(horizontal: AppSpacing.pageHorizontal),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.pageHorizontal,
+        ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -45,18 +48,17 @@ class GSEmptyState extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
-            Text(
+            AppText(
               title,
-              style: AppTextStyles.headlineMedium,
+              style: AppTypography(context).headlineMedium,
               textAlign: TextAlign.center,
             ),
             if (subtitle != null) ...[
               const SizedBox(height: AppSpacing.md),
-              Text(
+              AppText(
                 subtitle!,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTypography(context).bodyMedium
+                    .copyWith(color: AppPalette(context).textSecondary),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -73,9 +75,9 @@ class GSEmptyState extends StatelessWidget {
                     color: AppColors.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(25),
                   ),
-                  child: Text(
+                  child: AppText(
                     actionLabel!,
-                    style: AppTextStyles.labelMedium.copyWith(
+                    style: AppTypography(context).labelMedium.copyWith(
                       color: AppColors.primary,
                       fontWeight: FontWeight.w600,
                     ),
@@ -137,12 +139,12 @@ class _GSShimmerLoaderState extends State<GSShimmerLoader>
           decoration: BoxDecoration(
             borderRadius: widget.borderRadius,
             gradient: LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: const [
-                AppColors.backgroundSecondary,
-                AppColors.border,
-                AppColors.backgroundSecondary,
+              begin: AlignmentDirectional.centerStart,
+              end: AlignmentDirectional.centerEnd,
+              colors: [
+                AppPalette(context).backgroundSecondary,
+                AppPalette(context).border,
+                AppPalette(context).backgroundSecondary,
               ],
               stops: [
                 _animController.value - 0.3,
@@ -176,8 +178,9 @@ class GSErrorState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding:
-            const EdgeInsets.symmetric(horizontal: AppSpacing.pageHorizontal),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.pageHorizontal,
+        ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -195,18 +198,17 @@ class GSErrorState extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
-            Text(
+            AppText(
               title,
-              style: AppTextStyles.headlineMedium,
+              style: AppTypography(context).headlineMedium,
               textAlign: TextAlign.center,
             ),
             if (message != null) ...[
               const SizedBox(height: AppSpacing.md),
-              Text(
+              AppText(
                 message!,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTypography(context).bodyMedium
+                    .copyWith(color: AppPalette(context).textSecondary),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -223,9 +225,9 @@ class GSErrorState extends StatelessWidget {
                     color: AppColors.error,
                     borderRadius: BorderRadius.circular(25),
                   ),
-                  child: Text(
+                  child: AppText(
                     actionLabel!,
-                    style: AppTextStyles.labelMedium.copyWith(
+                    style: AppTypography(context).labelMedium.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,
                     ),
@@ -294,8 +296,9 @@ class _GSSuccessStateState extends State<GSSuccessState>
       scale: _scaleAnim,
       child: Center(
         child: Padding(
-          padding:
-              const EdgeInsets.symmetric(horizontal: AppSpacing.pageHorizontal),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.pageHorizontal,
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -313,18 +316,17 @@ class _GSSuccessStateState extends State<GSSuccessState>
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
-              Text(
+              AppText(
                 widget.title,
-                style: AppTextStyles.headlineMedium,
+                style: AppTypography(context).headlineMedium,
                 textAlign: TextAlign.center,
               ),
               if (widget.message != null) ...[
                 const SizedBox(height: AppSpacing.md),
-                Text(
+                AppText(
                   widget.message!,
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTypography(context).bodyMedium
+                      .copyWith(color: AppPalette(context).textSecondary),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -346,9 +348,7 @@ class GSLoadingOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        Container(
-          color: Colors.black.withValues(alpha: 0.3),
-        ),
+        Container(color: Colors.black.withValues(alpha: 0.3)),
         Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -363,9 +363,10 @@ class GSLoadingOverlay extends StatelessWidget {
               ),
               if (message != null) ...[
                 const SizedBox(height: AppSpacing.lg),
-                Text(
+                AppText(
                   message!,
-                  style: AppTextStyles.bodyMedium.copyWith(color: Colors.white),
+                  style: AppTypography(context).bodyMedium
+                      .copyWith(color: Colors.white),
                 ),
               ],
             ],

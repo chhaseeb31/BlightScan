@@ -1,9 +1,4 @@
-enum NotificationType {
-  treatment,
-  scan,
-  system,
-  community
-}
+enum NotificationType { treatment, scan, system, community }
 
 class AppNotification {
   final String id;
@@ -24,9 +19,7 @@ class AppNotification {
     this.relatedId,
   });
 
-  AppNotification copyWith({
-    bool? isRead,
-  }) {
+  AppNotification copyWith({bool? isRead}) {
     return AppNotification(
       id: id,
       title: title,
@@ -55,7 +48,9 @@ class AppNotification {
       id: json['id'] as String? ?? '',
       title: json['title'] as String? ?? '',
       message: json['message'] as String? ?? '',
-      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
+      createdAt:
+          DateTime.tryParse(json['createdAt'] as String? ?? '') ??
+          DateTime.now(),
       type: NotificationType.values.firstWhere(
         (e) => e.name == json['type'],
         orElse: () => NotificationType.system,

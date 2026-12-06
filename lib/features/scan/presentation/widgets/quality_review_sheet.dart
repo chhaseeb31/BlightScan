@@ -1,5 +1,13 @@
+import 'package:blightscan/core/localization/app_text.dart';
+
 import 'dart:ui';
-import 'package:flutter/material.dart';
+
+import '../../../../core/config/app_config.dart';
+import '../../../../core/services/preferences_service.dart';
+import '../../../../core/widgets/demo_banner.dart';
+
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/services/image_quality_classifier.dart';
@@ -25,10 +33,14 @@ class QualityReviewSheet extends StatelessWidget {
     }
 
     final level = classification.level;
-    final accentColor = _getAccentColor(level);
-    final icon = _getIcon(level);
-    final title = _getTitle(level);
-    final subtitle = _getSubtitle(level);
+    final showAlerts =
+        appPreferences.scanQualityAlerts || !classification.isAcceptable;
+    final accentColor = showAlerts ? _getAccentColor(level) : AppColors.primary;
+    final icon = showAlerts ? _getIcon(level) : Icons.image_outlined;
+    final title = showAlerts ? _getTitle(level) : 'Review your photo';
+    final subtitle = showAlerts
+        ? _getSubtitle(level)
+        : 'Check that the leaf is clearly visible.';
     final isAcceptable = classification.isAcceptable;
 
     return ClipRRect(
@@ -48,6 +60,11 @@ class QualityReviewSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (AppConfig.enableDemoMode && AppConfig.usesFallbackModel)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: DemoBanner(),
+                ),
               Row(
                 children: [
                   Container(
@@ -63,16 +80,15 @@ class QualityReviewSheet extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        AppText(
                           title,
-                          style: AppTextStyles.titleMedium.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: AppTypography(context).titleMedium
+                              .copyWith(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 3),
-                        Text(
+                        AppText(
                           subtitle,
-                          style: AppTextStyles.bodySmall.copyWith(
+                          style: AppTypography(context).bodySmall.copyWith(
                             color: theme.colorScheme.onSurface.withValues(
                               alpha: 0.74,
                             ),
@@ -83,11 +99,15 @@ class QualityReviewSheet extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
+              const AppText(
+                'Photo checks review image size and lighting. They cannot identify a leaf or plant type. Scan tomato leaves; other images may be misclassified.',
+              ),
+              const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: classification.suggestions
+                children: (showAlerts ? classification.suggestions : <String>[])
                     .map((s) => _SuggestionChip(label: s))
                     .toList(),
               ),
@@ -97,24 +117,25 @@ class QualityReviewSheet extends StatelessWidget {
                   if (level != ImageQualityLevel.poor || isAcceptable)
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: controller.retake,
+                        onPressed: controller.isBusy ? null : controller.retake,
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        child: const Text('Retake'),
+                        child: const AppText('Retake'),
                       ),
                     ),
                   if (level != ImageQualityLevel.poor || isAcceptable)
                     const SizedBox(width: 10),
                   Expanded(
                     child: ElevatedButton(
-                      onPressed:
-                          (level == ImageQualityLevel.poor && !isAcceptable)
-                              ? controller.retake
-                              : onStartAnalysis,
+                      onPressed: controller.isBusy
+                          ? null
+                          : !isAcceptable
+                          ? controller.retake
+                          : onStartAnalysis,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: accentColor,
                         foregroundColor: AppColors.textOnPrimary,
@@ -124,12 +145,12 @@ class QualityReviewSheet extends StatelessWidget {
                         ),
                         elevation: 0,
                       ),
-                      child: Text(
+                      child: AppText(
                         (level == ImageQualityLevel.poor && !isAcceptable)
                             ? 'Retake'
                             : (level == ImageQualityLevel.good
-                                ? 'Analyze'
-                                : 'Analyze Anyway'),
+                                  ? 'Analyze'
+                                  : 'Analyze Anyway'),
                       ),
                     ),
                   ),
@@ -150,12 +171,12 @@ class QualityReviewSheet extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.78),
+            color: Theme.of(context).colorScheme.surface
+                .withValues(alpha: 0.78),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: Theme.of(
-                context,
-              ).colorScheme.outlineVariant.withValues(alpha: 0.2),
+              color: Theme.of(context).colorScheme.outlineVariant
+                  .withValues(alpha: 0.2),
             ),
           ),
           child: Row(
@@ -177,11 +198,11 @@ class QualityReviewSheet extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       'Checking quality...',
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
-                    Text(
+                    AppText(
                       'Analyzing your capture',
                       style: TextStyle(fontSize: 12),
                     ),
@@ -220,20 +241,20 @@ class QualityReviewSheet extends StatelessWidget {
   String _getTitle(ImageQualityLevel level) {
     switch (level) {
       case ImageQualityLevel.good:
-        return 'Excellent quality';
+        return 'Size and lighting look OK';
       case ImageQualityLevel.moderate:
-        return 'Acceptable quality';
+        return 'Review photo';
       case ImageQualityLevel.poor:
-        return 'Poor quality';
+        return 'Photo needs attention';
     }
   }
 
   String _getSubtitle(ImageQualityLevel level) {
     switch (level) {
       case ImageQualityLevel.good:
-        return 'Ready for AI analysis';
+        return 'Check that the leaf is clearly visible.';
       case ImageQualityLevel.moderate:
-        return 'Results may vary slightly';
+        return 'You can analyze this photo or choose a clearer one.';
       case ImageQualityLevel.poor:
         return 'Try capturing a clearer image';
     }
@@ -253,9 +274,9 @@ class _SuggestionChip extends StatelessWidget {
         color: theme.colorScheme.onSurface.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(
+      child: AppText(
         label,
-        style: AppTextStyles.bodySmall.copyWith(
+        style: AppTypography(context).bodySmall.copyWith(
           color: theme.colorScheme.onSurface.withValues(alpha: 0.86),
         ),
       ),

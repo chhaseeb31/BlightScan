@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:blightscan/core/localization/app_text.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/services/app_state_service.dart';
@@ -8,10 +10,7 @@ import '../../../../core/utils/app_routes.dart';
 class MainScreen extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
 
-  const MainScreen({
-    super.key,
-    required this.navigationShell,
-  });
+  const MainScreen({super.key, required this.navigationShell});
 
   void _onTabTapped(BuildContext context, int index) {
     if (index == 2) {
@@ -72,7 +71,7 @@ class MainScreen extends StatelessWidget {
           return true;
         },
         child: Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: AppPalette(context).background,
           body: navigationShell,
           bottomNavigationBar: _GSBottomNavBar(
             currentIndex: navigationShell.currentIndex,
@@ -96,9 +95,9 @@ class _GSBottomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.bottomNavBackground,
-        boxShadow: [
+      decoration: BoxDecoration(
+        color: AppPalette(context).bottomNavBackground,
+        boxShadow: const [
           BoxShadow(
             color: Color(0x0F000000),
             blurRadius: 15,
@@ -180,16 +179,16 @@ class _NavItem extends StatelessWidget {
               icon,
               color: isActive
                   ? AppColors.bottomNavActive
-                  : AppColors.bottomNavInactive,
+                  : AppPalette(context).bottomNavInactive,
               size: 24,
             ),
             const SizedBox(height: 4),
-            Text(
+            AppText(
               label,
-              style: AppTextStyles.bodySmall.copyWith(
+              style: AppTypography(context).bodySmall.copyWith(
                 color: isActive
                     ? AppColors.bottomNavActive
-                    : AppColors.bottomNavInactive,
+                    : AppPalette(context).bottomNavInactive,
                 fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
                 fontSize: 11,
               ),

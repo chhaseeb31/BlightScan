@@ -1,0 +1,32 @@
+{
+  "sha256": "c2363ded7782920b0af5793cde1b53d4fbea8189e43eac6cf72ea8a69b9e02a2",
+  "bytes": 3909764,
+  "labels": [
+    "Healthy",
+    "Late Blight",
+    "Other Tomato Conditions"
+  ],
+  "preprocessing": "RGB 0..255, resize_with_pad to 224x224 black letterbox, NO /255",
+  "input": [
+    {
+      "shape": [
+        1,
+        224,
+        224,
+        3
+      ],
+      "type": "float32"
+    }
+  ],
+  "output": [
+    {
+      "shape": [
+        1,
+        3
+      ],
+      "type": "float32"
+    }
+  ],
+  "operator_count": 109
+}
+PASS: model identity and serialized contract; inference NOT RUN

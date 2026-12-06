@@ -1,7 +1,13 @@
+import '../config/app_config.dart';
+
 import 'dart:io';
+
 import 'package:path_provider/path_provider.dart';
+
 import 'cloudinary_service.dart';
+
 import 'package:flutter/foundation.dart';
+
 import '../../features/history/domain/models/scan_history_record.dart';
 import '../../features/scan/domain/models/scan_result.dart';
 import '../repositories/scan_history_repository.dart';
@@ -13,16 +19,14 @@ class ScanHistoryService extends ChangeNotifier {
   final ScanHistoryRepository repository;
 
   final CloudinaryService _cloudinary = CloudinaryService();
-  String? lastSaveError;
+  final _syncing = <String>{};
+  bool syncing(String id) => _syncing.contains(id);
   final List<ScanHistoryRecord> _scans = [];
   bool _isLoading = false;
   String? _lastLoadedUid;
   Future<void>? _loadFuture;
 
-  ScanHistoryService({
-    required this.authSession,
-    required this.repository,
-  }) {
+  ScanHistoryService({required this.authSession, required this.repository}) {
     authSession.addListener(_onAuthChanged);
   }
 
@@ -43,11 +47,14 @@ class ScanHistoryService extends ChangeNotifier {
 
   Future<void> loadScans() {
     final activeLoad = _loadFuture;
-    if (activeLoad != null) return activeLoad;
+    if (activeLoad != null && _lastLoadedUid == _currentUid) return activeLoad;
 
-    final future = _loadScans();
-    _loadFuture = future.whenComplete(() => _loadFuture = null);
-    return _loadFuture!;
+    late final Future<void> task;
+    task = _loadScans().whenComplete(() {
+      if (identical(_loadFuture, task)) _loadFuture = null;
+    });
+    _loadFuture = task;
+    return task;
   }
 
   Future<void> _loadScans() async {
@@ -61,32 +68,47 @@ class ScanHistoryService extends ChangeNotifier {
     _setLoading(true);
     try {
       final pending = await repository.localDataSource.getScans(uid);
-      for (final record in pending.where((r) => !r.synced)) {
-        if (uid != _currentUid) return;
-        await _sync(record);
-      }
+      if (uid != _currentUid) return;
+      _scans
+        ..clear()
+        ..addAll(pending);
+      notifyListeners();
       final records = await repository.getScans(
-          userId: uid, token: await authSession.getValidIdToken());
+        userId: uid,
+        token: await authSession.getValidIdToken(),
+      );
       if (uid != _currentUid) return;
       _scans.clear();
       _scans.addAll(records);
       notifyListeners();
     } finally {
-      _setLoading(false);
+      if (uid == _currentUid) _setLoading(false);
     }
   }
 
-  Future<ScanHistoryRecord> saveScan(ScanResult result,
-      {List<String> treatmentPlan = const []}) async {
-    lastSaveError = null;
+  Future<ScanHistoryRecord> saveScan(
+    ScanResult result, {
+    List<String> treatmentPlan = const [],
+    Uint8List? photoBytes,
+  }) async {
     final now = DateTime.now();
     final uid = _currentUid;
     final directory = await getApplicationDocumentsDirectory();
     final imageDirectory = Directory('${directory.path}/scan_images/$uid');
     await imageDirectory.create(recursive: true);
-    final savedImage = await File(result.imagePath)
-        .copy('${imageDirectory.path}/scan_${now.microsecondsSinceEpoch}.jpg');
+    final sourceBytes =
+        photoBytes ?? await File(result.imagePath).readAsBytes();
+    final extension = sourceBytes.isNotEmpty && sourceBytes.first == 137
+        ? 'png'
+        : sourceBytes.isNotEmpty && sourceBytes.first == 82
+        ? 'webp'
+        : 'jpg';
+    final savedImage = await File(
+      '${imageDirectory.path}/scan_${now.microsecondsSinceEpoch}.$extension',
+    ).writeAsBytes(sourceBytes, flush: true);
     final record = ScanHistoryRecord(
+      modelVersion: result.isDemo ? '' : AppConfig.mlModelName,
+      isDemo: result.isDemo,
       synced: false,
       treatmentPlan: treatmentPlan,
       id: 'scan_${now.microsecondsSinceEpoch}',
@@ -95,64 +117,96 @@ class ScanHistoryService extends ChangeNotifier {
       diseaseName: result.diseaseName,
       cropName: result.cropName,
       confidenceScore: result.confidenceScore,
+      modelScores: result.modelScores,
+      photoQuality: result.photoQuality,
       severity: result.severity,
       status: result.status,
       description: result.description,
       createdAt: now,
     );
 
-    // Optimistic update
+    try {
+      await repository.localDataSource.saveScan(uid, record);
+    } catch (_) {
+      if (await savedImage.exists()) await savedImage.delete();
+      rethrow;
+    }
     if (uid == _currentUid) {
       _scans.insert(0, record);
       notifyListeners();
     }
 
-    await repository.localDataSource.saveScan(record.userId, record);
-    final synced = await _sync(record);
-    if (record.userId == _currentUid) {
+    return record;
+  }
+
+  Future<bool> uploadScan(ScanHistoryRecord record) async {
+    if (record.userId != _currentUid ||
+        record.userId == 'guest' ||
+        record.isDemo ||
+        !_syncing.add(record.id)) {
+      return false;
+    }
+    notifyListeners();
+    try {
+      final updated = await _sync(record);
+      if (record.userId != _currentUid) return false;
       final index = _scans.indexWhere((r) => r.id == record.id);
-      if (index >= 0) _scans[index] = synced;
+      if (index >= 0) _scans[index] = updated;
+      return updated.synced;
+    } finally {
+      _syncing.remove(record.id);
       notifyListeners();
     }
-    return synced;
   }
 
   Future<ScanHistoryRecord> _sync(ScanHistoryRecord record) async {
+    // Samples stay on-device and never become production diagnoses in Firestore.
+    if (record.isDemo) return record;
     final uid = record.userId;
     final token = await authSession.getValidIdToken();
     if (token == null || uid != _currentUid) {
-      lastSaveError =
-          'Scan saved locally. Sign in and refresh History to sync.';
       return record;
     }
     final url = record.imageUrl.isNotEmpty
         ? record.imageUrl
         : await _cloudinary.uploadImage(File(record.imagePath));
     if (url == null) {
-      lastSaveError =
-          'Scan saved on this device. Image upload failed; pull to refresh History to retry.';
       return record;
     }
-    final uploaded = ScanHistoryRecord.fromLocalJson(
-        {...record.toLocalJson(), 'imageUrl': url});
+    final uploaded = ScanHistoryRecord.fromLocalJson({
+      ...record.toLocalJson(),
+      'imageUrl': url,
+    });
     await repository.localDataSource.saveScan(uid, uploaded);
     if (uid != _currentUid) return uploaded;
-    final success =
-        await repository.saveScan(userId: uid, record: uploaded, token: token);
-    if (!success) {
-      lastSaveError =
-          'Scan saved on this device. Cloud sync failed; refresh History to retry.';
-    }
-    return ScanHistoryRecord.fromLocalJson(
-        {...uploaded.toLocalJson(), 'synced': success});
+    final success = await repository.saveScan(
+      userId: uid,
+      record: uploaded,
+      token: token,
+    );
+    return ScanHistoryRecord.fromLocalJson({
+      ...uploaded.toLocalJson(),
+      'synced': success,
+    });
   }
 
   Future<void> deleteScan(String scanId) async {
     final uid = _currentUid;
+    if (_syncing.contains(scanId)) throw StateError('Upload in progress');
+    if (_scans.any(
+      (r) => r.id == scanId && (r.isDemo || (!r.synced && r.imageUrl.isEmpty)),
+    )) {
+      await repository.localDataSource.deleteScan(uid, scanId);
+      if (uid != _currentUid) return;
+      _scans.removeWhere((r) => r.id == scanId);
+      notifyListeners();
+      return;
+    }
     await repository.deleteScan(
-        userId: uid,
-        scanId: scanId,
-        token: await authSession.getValidIdToken());
+      userId: uid,
+      scanId: scanId,
+      token: await authSession.getValidIdToken(),
+    );
     if (uid != _currentUid) return;
     _scans.removeWhere((e) => e.id == scanId);
     notifyListeners();
@@ -167,6 +221,7 @@ class ScanHistoryService extends ChangeNotifier {
   void clearInMemory() {
     _scans.clear();
     _lastLoadedUid = null;
+    _isLoading = false;
     notifyListeners();
   }
 }

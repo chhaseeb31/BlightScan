@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:blightscan/core/localization/app_text.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -44,7 +45,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     setState(() => _isLoading = false);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(result.message),
+        content: AppText(result.message),
         backgroundColor: result.isSuccess ? AppColors.success : AppColors.error,
       ),
     );
@@ -57,7 +58,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppPalette(context).background,
       appBar: const GSAppBar(title: '', showBack: true),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -71,28 +72,30 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: AppSpacing.lg),
-                Text(
+                AppText(
                   'Reset Your Password',
-                  style: AppTextStyles.displayMedium,
+                  style: AppTypography(context).displayMedium,
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Text(
+                AppText(
                   'Enter your BlightScan account email. Firebase will send a secure password reset link to your inbox.',
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTypography(context).bodyMedium
+                      .copyWith(color: AppPalette(context).textSecondary),
                 ),
                 const SizedBox(height: AppSpacing.xxxl),
-                Text('Your Registered Email', style: AppTextStyles.titleSmall),
+                AppText(
+                  'Your Registered Email',
+                  style: AppTypography(context).titleSmall,
+                ),
                 const SizedBox(height: AppSpacing.sm),
                 GSInputField(
                   hint: 'Enter your email',
                   controller: _emailCtrl,
                   keyboardType: TextInputType.emailAddress,
                   validator: InputValidators.email,
-                  prefixIcon: const Icon(
+                  prefixIcon: Icon(
                     Icons.mail_outline_rounded,
-                    color: AppColors.iconDefault,
+                    color: AppPalette(context).iconDefault,
                     size: 20,
                   ),
                 ),

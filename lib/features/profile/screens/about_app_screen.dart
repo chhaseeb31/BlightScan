@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:blightscan/core/localization/app_text.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:blightscan/core/constants/app_colors.dart';
 import 'package:blightscan/core/widgets/gs_logo.dart';
 import 'package:blightscan/core/widgets/gs_cards.dart';
@@ -9,10 +10,10 @@ class AboutAppScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppPalette(context).background,
       appBar: AppBar(
-        title: const Text('About'),
-        backgroundColor: AppColors.background,
+        title: const AppText('About'),
+        backgroundColor: AppPalette(context).background,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
       ),
@@ -38,19 +39,19 @@ class AboutAppScreen extends StatelessWidget {
                     child: const GSLogo(size: 64),
                   ),
                   const SizedBox(height: 24),
-                  Text(
+                  AppText(
                     'BlightScan',
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.textPrimary,
-                          letterSpacing: -1,
-                        ),
+                      fontWeight: FontWeight.w900,
+                      color: AppPalette(context).textPrimary,
+                      letterSpacing: -1,
+                    ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  AppText(
                     'Version 1.0.0',
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: AppPalette(context).textSecondary,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -60,12 +61,12 @@ class AboutAppScreen extends StatelessWidget {
             const SizedBox(height: 40),
             _buildSectionTitle(context, 'Our Mission'),
             GSCard(
-              child: Text(
+              child: AppText(
                 'BlightScan is an AI-powered Flutter mobile application focused on early Tomato Late Blight detection from tomato leaf images. It helps users check a leaf image, understand the result, and follow basic treatment and prevention guidance.',
                 style: TextStyle(
                   fontSize: 15,
                   height: 1.6,
-                  color: AppColors.textPrimary.withValues(alpha: 0.8),
+                  color: AppPalette(context).textPrimary.withValues(alpha: 0.8),
                 ),
               ),
             ),
@@ -76,25 +77,32 @@ class AboutAppScreen extends StatelessWidget {
               child: Column(
                 children: [
                   _buildFeatureRow(
-                      context,
-                      Icons.bolt_rounded,
-                      'Instant AI Detection',
-                      'Analyze tomato leaf images and classify Healthy or Late Blight affected.'),
+                    context,
+                    Icons.bolt_rounded,
+                    'Instant AI Detection',
+                    'Analyze tomato leaf images and classify Healthy or Late Blight affected.',
+                  ),
                   const Divider(height: 32),
                   _buildFeatureRow(
-                      context,
-                      Icons.analytics_outlined,
-                      'Confidence & Status',
-                      'View confidence, status, and severity in a simple result screen.'),
-                  const Divider(height: 32),
-                  _buildFeatureRow(context, Icons.medical_services_outlined,
-                      'Treatment Guidance', 'See symptoms, basic actions, and prevention tips for Tomato Late Blight.'),
+                    context,
+                    Icons.analytics_outlined,
+                    'Confidence & Status',
+                    'View confidence, status, and severity in a simple result screen.',
+                  ),
                   const Divider(height: 32),
                   _buildFeatureRow(
-                      context,
-                      Icons.history_rounded,
-                      'Scan History',
-                      'Review previous tomato leaf diagnoses.'),
+                    context,
+                    Icons.medical_services_outlined,
+                    'Treatment Guidance',
+                    'See symptoms, basic actions, and prevention tips for Tomato Late Blight.',
+                  ),
+                  const Divider(height: 32),
+                  _buildFeatureRow(
+                    context,
+                    Icons.history_rounded,
+                    'Scan History',
+                    'Review previous tomato leaf diagnoses.',
+                  ),
                 ],
               ),
             ),
@@ -102,19 +110,20 @@ class AboutAppScreen extends StatelessWidget {
             Center(
               child: Column(
                 children: [
-                  const Text(
+                  AppText(
                     'Final Year Design Project',
                     style: TextStyle(
-                      color: AppColors.textTertiary,
+                      color: AppPalette(context).textTertiary,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  AppText(
                     '© 2026 BlightScan Team',
                     style: TextStyle(
-                      color: AppColors.textTertiary.withValues(alpha: 0.7),
+                      color: AppPalette(context).textTertiary
+                          .withValues(alpha: 0.7),
                       fontSize: 12,
                     ),
                   ),
@@ -131,19 +140,23 @@ class AboutAppScreen extends StatelessWidget {
   Widget _buildSectionTitle(BuildContext context, String title) {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 12),
-      child: Text(
+      child: AppText(
         title,
         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: AppColors.textSecondary,
-              letterSpacing: 0.5,
-            ),
+          fontWeight: FontWeight.w800,
+          color: AppPalette(context).textSecondary,
+          letterSpacing: 0.5,
+        ),
       ),
     );
   }
 
   Widget _buildFeatureRow(
-      BuildContext context, IconData icon, String title, String desc) {
+    BuildContext context,
+    IconData icon,
+    String title,
+    String desc,
+  ) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -153,20 +166,20 @@ class AboutAppScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              AppText(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 15,
-                  color: AppColors.textPrimary,
+                  color: AppPalette(context).textPrimary,
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
+              AppText(
                 desc,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: AppColors.textSecondary,
+                  color: AppPalette(context).textSecondary,
                   height: 1.4,
                 ),
               ),

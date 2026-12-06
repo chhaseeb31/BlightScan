@@ -1,194 +1,221 @@
-/// Tomato Late Blight detection service.
+/// Offline TensorFlow Lite tomato-leaf classifier (V3).
 ///
-/// This file is intentionally isolated so the demo fallback can be replaced by
-/// a real TensorFlow Lite interpreter later without changing UI screens.
+/// Verified model contract: NHWC 1x224x224x3, float32 RGB 0..255,
+/// zero-padded letterbox, softmax output [Healthy, Late Blight, Other].
+/// These scores are not calibrated probabilities. Do not diagnose non-tomato
+/// plants from this closed-set three-class model.
 library;
+
+export 'tomato_model_input.dart';
+
+import 'tomato_model_input.dart';
 
 import 'package:flutter/foundation.dart';
 
+import 'dart:async';
+
+import '../config/app_config.dart';
+
+const _modelLabels = <String>[
+  'Healthy',
+  'Late Blight',
+  'Other Tomato Conditions',
+];
+
+abstract interface class TomatoModel {
+  Future<List<double>> predict(Float32List input);
+  Future<void> close();
+}
+
 class MLDiseaseDetectionService {
   static MLDiseaseDetectionService? _instance;
-
   MLDiseaseDetectionService._();
+  factory MLDiseaseDetectionService() =>
+      _instance ??= MLDiseaseDetectionService._();
 
-  factory MLDiseaseDetectionService() {
-    _instance ??= MLDiseaseDetectionService._();
-    return _instance!;
+  Future<TomatoModel> Function()? loadModel;
+  TomatoModel? _interpreter;
+  Future<bool>? _loading;
+  Completer<void>? _running;
+  bool _closing = false;
+
+  Future<bool> initialize() {
+    if (_closing) throw StateError('Model is closing');
+    if (_interpreter != null) return Future.value(true);
+    return _loading ??= _loadInterpreter().whenComplete(() => _loading = null);
   }
 
-  bool _isInitialized = false;
-
-  Future<bool> initialize() async {
-    if (_isInitialized) return true;
-
-    // Real integration point:
-    // 1. Add the trained model at AppConfig.mlModelAssetPath.
-    // 2. Add labels at AppConfig.mlLabelsAssetPath.
-    // 3. Replace the fallback heuristic with a TFLite interpreter for model input/output matching.
-    _isInitialized = true;
-    if (kDebugMode) {
-      debugPrint('[ML Service] BlightScan detector initialized.');
-    }
+  Future<bool> _loadInterpreter() async {
+    final load = loadModel;
+    if (load == null) throw StateError('Offline AI model unavailable.');
+    _interpreter = await load();
     return true;
   }
 
   Future<DiseasePrediction> predictFromImage(
     Uint8List imageBytes, {
-    double confidenceThreshold = 0.60,
+    double confidenceThreshold = AppConfig.mlConfidenceThreshold,
   }) async {
-    if (!_isInitialized) {
+    if (!ImagePreprocessor.isValidImage(imageBytes)) {
+      throw const FormatException(
+        'Select a valid JPEG, PNG or WebP tomato-leaf photo.',
+      );
+    }
+    if (_running != null) throw StateError('A scan is already running.');
+    _running = Completer<void>();
+    try {
       await initialize();
+      // JPEG decoding and resize occur off the UI isolate.
+      final prepared = await compute(prepareTomatoModelInput, imageBytes);
+      if (prepared.length != 224 * 224 * 3) {
+        throw StateError('Invalid image tensor length.');
+      }
+      final scores = await _interpreter!.predict(prepared);
+      final prediction = classifyScores(scores, confidenceThreshold);
+      if (kDebugMode) {
+        final values = prediction.allPredictions.map(
+          (p) => '${p.label}=${p.confidence.toStringAsFixed(6)}',
+        );
+        debugPrint('[BlightScan V3] ${values.join(', ')}');
+      }
+      return prediction;
+    } finally {
+      _running!.complete();
+      _running = null;
     }
+  }
 
-    if (imageBytes.length < 2048) {
-      return const DiseasePrediction(
-        diseaseType: 'Unknown',
-        confidence: 0.0,
-        recommendation: 'Please upload a clear tomato leaf image.',
-        allPredictions: [],
-        isHealthy: false,
-      );
+  static DiseasePrediction classifyScores(
+    List<double> scores,
+    double confidenceThreshold,
+  ) {
+    if (scores.length != 3 ||
+        scores.any((x) => !x.isFinite || x < 0 || x > 1) ||
+        (scores.reduce((a, b) => a + b) - 1).abs() > 0.001) {
+      throw StateError('Invalid TFLite class scores.');
     }
-
-    final prediction = _predictWithFallbackClassifier(imageBytes);
-    if (prediction.confidence < confidenceThreshold) {
-      return DiseasePrediction(
-        diseaseType: prediction.label,
-        confidence: prediction.confidence,
-        recommendation:
-            'Prediction confidence is low. Retake the image in natural light and keep only the tomato leaf in frame.',
-        allPredictions: [prediction],
-        isHealthy: prediction.label == 'Healthy',
-      );
+    var best = 0;
+    for (var i = 1; i < 3; i++) {
+      if (scores[i] > scores[best]) best = i;
     }
-
+    final all = List<Prediction>.generate(
+      3,
+      (i) => Prediction(label: _modelLabels[i], confidence: scores[i]),
+      growable: false,
+    );
+    final bestScore = scores[best];
+    final label = bestScore < confidenceThreshold
+        ? 'Uncertain Result'
+        : _modelLabels[best];
     return DiseasePrediction(
-      diseaseType: prediction.label,
-      confidence: prediction.confidence,
-      recommendation: _getRecommendation(prediction.label),
-      allPredictions: [prediction],
-      isHealthy: prediction.label == 'Healthy',
+      diseaseType: label,
+      confidence: bestScore,
+      recommendation: _recommendation(label),
+      allPredictions: all,
+      isHealthy: label == 'Healthy',
     );
   }
 
-  /// Deterministic fallback until the trained .tflite model is added.
-  /// It keeps the app functional for UI/Firebase testing but should not be
-  /// presented as a final trained AI result in the FYP defense.
-  Prediction _predictWithFallbackClassifier(Uint8List bytes) {
-    int red = 0;
-    int green = 0;
-    int dark = 0;
-    int sampled = 0;
-
-    // JPEG/PNG bytes are not decoded pixels; this lightweight heuristic is only
-    // a safe deterministic fallback. Real inference must use decoded pixels.
-    for (var i = 0; i + 2 < bytes.length; i += 37) {
-      final r = bytes[i];
-      final g = bytes[i + 1];
-      final b = bytes[i + 2];
-      red += r;
-      green += g;
-      if ((r + g + b) < 210) dark++;
-      sampled++;
+  static String _recommendation(String label) {
+    switch (label) {
+      case 'Healthy':
+        return 'No Late Blight pattern detected in this photo. Keep monitoring.';
+      case 'Late Blight':
+        return 'Possible Late Blight. Seek local agronomist advice and follow the guidance.';
+      case 'Other Tomato Conditions':
+        return 'Not classified as Late Blight. Another tomato condition may be present; obtain expert identification.';
+      default:
+        return 'Uncertain result. Retake a clear tomato leaf photo and consult an expert.';
     }
-
-    final avgRed = red / sampled;
-    final avgGreen = green / sampled;
-    final darkRatio = dark / sampled;
-    final diseaseSignal = ((avgRed - avgGreen) / 255.0) + darkRatio;
-
-    if (diseaseSignal > 0.37) {
-      final confidence =
-          (0.72 + diseaseSignal.clamp(0.0, 0.22)).clamp(0.60, 0.94).toDouble();
-      return Prediction(label: 'Tomato Late Blight', confidence: confidence);
-    }
-
-    final confidence = (0.70 + (0.37 - diseaseSignal).clamp(0.0, 0.20))
-        .clamp(0.60, 0.90)
-        .toDouble();
-    return Prediction(label: 'Healthy', confidence: confidence);
   }
 
   DiseaseDetails getDiseaseDetails(String diseaseName) {
-    final normalized = diseaseName.toLowerCase();
-    if (normalized.contains('healthy')) {
+    if (diseaseName == 'Healthy') {
       return const DiseaseDetails(
         name: 'Healthy Tomato Leaf',
-        description:
-            'The tomato leaf appears healthy. No clear Late Blight symptoms were detected in this scan.',
+        description: 'No Late Blight pattern identified in this image. Continue monitoring the plant.',
         causes: [],
-        symptoms: [
-          'Leaf surface looks normal',
-          'No major water-soaked patches detected',
-          'No strong dark blight pattern visible',
-        ],
+        symptoms: ['No clear disease pattern identified by this classifier'],
         treatment: [
-          'Continue regular crop monitoring',
-          'Avoid overhead watering where possible',
-          'Keep leaves dry and maintain airflow',
-          'Re-scan if new brown or water-soaked spots appear',
+          'Keep checking leaves regularly',
+          'Water at soil level and maintain airflow',
+          'Re-scan if unusual symptoms develop',
         ],
         severity: 'None',
       );
     }
-
-    if (normalized.contains('late blight')) {
+    if (diseaseName == 'Late Blight') {
       return const DiseaseDetails(
-        name: 'Tomato Late Blight',
-        description:
-            'Tomato Late Blight is a serious disease that can damage leaves, stems, and fruits quickly under cool and humid conditions.',
+        name: 'Late Blight',
+        description: 'Possible Late Blight. Experimental AI assessment, not a confirmed diagnosis.',
         causes: [
-          'Pathogen: Phytophthora infestans',
-          'Cool, wet, and humid weather',
-          'Poor airflow around plants',
-          'Infected plant debris or nearby diseased plants',
+          'Associated with Phytophthora infestans',
+          'Cool, humid, and wet conditions encourage spread',
         ],
         symptoms: [
-          'Water-soaked irregular patches on leaves',
-          'Brown to dark lesions that expand quickly',
-          'White mold-like growth on leaf underside in humid weather',
-          'Dark lesions on stems or fruit in severe cases',
+          'Water-soaked irregular patches',
+          'Expanding brown lesions',
+          'White growth under leaves in humid weather',
         ],
         treatment: [
-          'Remove and safely dispose of infected leaves',
-          'Avoid overhead watering and keep foliage dry',
-          'Improve spacing and airflow around tomato plants',
-          'Use a recommended fungicide after consulting a local agriculture expert',
-          'Disinfect tools after pruning infected parts',
+          'Inspect nearby plants and avoid overhead watering',
+          'Seek guidance from a local agricultural expert promptly',
+          'Discuss appropriate locally approved control measures before applying chemicals',
+          'Clean tools and handle suspicious plant material carefully',
         ],
         severity: 'High',
       );
     }
-
+    if (diseaseName == 'Other Tomato Conditions') {
+      return const DiseaseDetails(
+        name: 'Other Tomato Conditions',
+        description: 'This photo resembles another tomato condition from the training dataset. The exact disease is NOT identified by this three-class model.',
+        causes: [],
+        symptoms: [
+          'Appearance differs from the learned Healthy and Late Blight classes',
+        ],
+        treatment: [
+          'Do not assume this is Late Blight',
+          'Consult an agricultural expert for an exact diagnosis',
+          'Capture clear photos of both leaf surfaces and surrounding plants',
+          'Avoid disease-specific chemical treatment without identification',
+        ],
+        severity: 'Review',
+      );
+    }
     return const DiseaseDetails(
-      name: 'Unknown',
-      description:
-          'The scan could not produce a reliable Tomato/Late Blight result. Please upload a clear tomato leaf image.',
+      name: 'Uncertain Result',
+      description: 'Unable to determine the condition reliably. Please try another clear tomato-leaf photograph.',
       causes: [],
       symptoms: [],
       treatment: [
-        'Retake the image in good lighting with the leaf fully visible.',
+        'Capture a sharp, well-lit tomato leaf image',
+        'Try a different leaf or background',
+        'Consult an expert if symptoms persist',
       ],
-      severity: 'Unknown',
+      severity: 'Review',
     );
   }
 
-  String _getRecommendation(String label) {
-    if (label == 'Healthy') {
-      return 'No Late Blight signs detected. Continue monitoring and prevention.';
-    }
-    if (label == 'Tomato Late Blight') {
-      return 'Late Blight signs detected. Isolate affected leaves, improve airflow, and follow treatment guidance.';
-    }
-    return 'Please scan a clear tomato leaf image.';
-  }
-
   Future<void> dispose() async {
-    _isInitialized = false;
+    _closing = true;
+    try {
+      await _running?.future;
+      try {
+        await _loading;
+      } catch (_) {
+        // A failed load has no interpreter to close.
+      }
+      final model = _interpreter;
+      _interpreter = null;
+      await model?.close();
+    } finally {
+      _closing = false;
+    }
   }
 }
 
-// Backward-compatible alias for the earlier misspelled class name.
+// Retain the misspelled alias for compatibility with existing repository code.
 typedef MLDiseaseDectionService = MLDiseaseDetectionService;
 
 class DiseasePrediction {
@@ -210,7 +237,6 @@ class DiseasePrediction {
 class Prediction {
   final String label;
   final double confidence;
-
   const Prediction({required this.label, required this.confidence});
 }
 
@@ -221,7 +247,6 @@ class DiseaseDetails {
   final List<String> symptoms;
   final List<String> treatment;
   final String severity;
-
   const DiseaseDetails({
     required this.name,
     required this.description,
@@ -230,24 +255,4 @@ class DiseaseDetails {
     required this.treatment,
     required this.severity,
   });
-}
-
-class ImagePreprocessor {
-  ImagePreprocessor._();
-
-  static bool isValidImage(Uint8List imageBytes) {
-    if (imageBytes.length < 2048) return false;
-
-    final isJpeg = imageBytes.length > 3 &&
-        imageBytes[0] == 0xFF &&
-        imageBytes[1] == 0xD8 &&
-        imageBytes[2] == 0xFF;
-    final isPng = imageBytes.length > 8 &&
-        imageBytes[0] == 0x89 &&
-        imageBytes[1] == 0x50 &&
-        imageBytes[2] == 0x4E &&
-        imageBytes[3] == 0x47;
-
-    return isJpeg || isPng;
-  }
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -21,10 +22,9 @@ class AuthSessionService extends ChangeNotifier {
     FirebaseIdentityService? identityService,
     FirebaseUserProfileService? userProfileService,
     DateTime Function()? now,
-  })  : _identityService = identityService ?? FirebaseIdentityService(),
-        _now = now ?? DateTime.now,
-        _userProfileService =
-            userProfileService ?? FirebaseUserProfileService();
+  }) : _identityService = identityService ?? FirebaseIdentityService(),
+       _now = now ?? DateTime.now,
+       _userProfileService = userProfileService ?? FirebaseUserProfileService();
 
   static const String _uidKey = 'auth.uid';
   static const String _emailKey = 'auth.email';
@@ -51,8 +51,8 @@ class AuthSessionService extends ChangeNotifier {
         _now().difference(_tokenAcquiredAt!) < const Duration(minutes: 50)) {
       return user.idToken;
     }
-    return _refreshFuture ??=
-        _refreshToken(user).whenComplete(() => _refreshFuture = null);
+    return _refreshFuture ??= _refreshToken(user)
+        .whenComplete(() => _refreshFuture = null);
   }
 
   Future<String?> _refreshToken(AuthUser user) async {
@@ -75,7 +75,47 @@ class AuthSessionService extends ChangeNotifier {
   }
 
   String? _photoUrl;
+  String? _profileName;
+  String phone = '';
+  String farmLocation = '';
   String? get photoUrl => _photoUrl;
+
+  Future<void> loadProfileDetails() async {
+    final uid = currentUser?.uid;
+    final token = await getValidIdToken();
+    if (uid == null || token == null || currentUser?.uid != uid) return;
+    final fields = await _userProfileService.fetchDetails(currentUser!);
+    if (currentUser?.uid != uid) return;
+    _profileName = fields['name'];
+    phone = fields['phone'] ?? '';
+    farmLocation = fields['farmLocation'] ?? '';
+    final photo = fields['photoUrl'];
+    _photoUrl = photo == null || photo.isEmpty ? null : photo;
+    notifyListeners();
+  }
+
+  Future<void> saveProfileDetails({
+    required String name,
+    required String phone,
+    required String farmLocation,
+  }) async {
+    final uid = currentUser?.uid;
+    final token = await getValidIdToken();
+    if (uid == null || token == null || currentUser?.uid != uid) {
+      throw StateError('Please sign in again.');
+    }
+    await _userProfileService.saveDetails(
+      currentUser!,
+      name: name,
+      phone: phone,
+      farmLocation: farmLocation,
+    );
+    if (currentUser?.uid != uid) return;
+    _profileName = name.trim();
+    this.phone = phone.trim();
+    this.farmLocation = farmLocation.trim();
+    notifyListeners();
+  }
 
   Future<void> loadProfilePhoto() async {
     final uid = _currentUser?.uid;
@@ -89,8 +129,9 @@ class AuthSessionService extends ChangeNotifier {
 
   Future<void> saveProfilePhoto(String uid, String url) async {
     final token = await getValidIdToken();
-    if (token == null || _currentUser?.uid != uid)
+    if (token == null || _currentUser?.uid != uid) {
       throw StateError('Please sign in again.');
+    }
     await _userProfileService.updatePhotoUrl(_currentUser!, url);
     if (_currentUser?.uid != uid) return;
     _photoUrl = url;
@@ -102,7 +143,11 @@ class AuthSessionService extends ChangeNotifier {
   AuthUser? get currentUser => _currentUser;
 
   String get displayName {
-    final name = _currentUser?.displayName.trim();
+    final name =
+        (_profileName?.isNotEmpty == true
+                ? _profileName
+                : _currentUser?.displayName)
+            ?.trim();
     if (name != null && name.isNotEmpty) {
       return name;
     }
@@ -122,13 +167,17 @@ class AuthSessionService extends ChangeNotifier {
         return;
       }
 
-      final restoredUser = await _identityService.refreshSession(
-        refreshToken: refreshToken,
-        fallbackUid: _prefs?.getString(_uidKey),
-        fallbackName: _prefs?.getString(_displayNameKey),
-        fallbackEmail: _prefs?.getString(_emailKey),
-      );
-      await _userProfileService.ensureUserProfile(restoredUser);
+      final restoredUser = await _identityService
+          .refreshSession(
+            refreshToken: refreshToken,
+            fallbackUid: _prefs?.getString(_uidKey),
+            fallbackName: _prefs?.getString(_displayNameKey),
+            fallbackEmail: _prefs?.getString(_emailKey),
+          )
+          .timeout(const Duration(seconds: 4));
+      await _userProfileService
+          .ensureUserProfile(restoredUser)
+          .timeout(const Duration(seconds: 4));
       _currentUser = restoredUser;
       _rememberMe = true;
       _tokenAcquiredAt = _now();
@@ -158,8 +207,12 @@ class AuthSessionService extends ChangeNotifier {
         email: email,
         password: password,
       );
-      _traceCredentials(user, 'sign-in');
+
       await _userProfileService.ensureUserProfile(user);
+      _profileName = null;
+      _photoUrl = null;
+      phone = '';
+      farmLocation = '';
       _currentUser = user;
       _rememberMe = rememberMe;
       _tokenAcquiredAt = _now();
@@ -190,17 +243,29 @@ class AuthSessionService extends ChangeNotifier {
     required String name,
     required String email,
     required String password,
+    String phone = '',
+    String farmLocation = '',
   }) async {
-    debugPrint('[AUTH_TRACE] signup started');
     try {
       final user = await _identityService.createAccount(
         displayName: name,
         email: email,
         password: password,
       );
-      debugPrint('[AUTH_TRACE] auth account creation completed');
-      _traceCredentials(user, 'signup');
+
       await _userProfileService.ensureUserProfile(user);
+      if (phone.isNotEmpty) {
+        await _userProfileService.saveDetails(
+          user,
+          name: name,
+          phone: phone,
+          farmLocation: farmLocation,
+        );
+      }
+      _profileName = null;
+      _photoUrl = null;
+      this.phone = '';
+      this.farmLocation = '';
       _currentUser = user;
       _rememberMe = true;
       _tokenAcquiredAt = _now();
@@ -268,6 +333,9 @@ class AuthSessionService extends ChangeNotifier {
   Future<void> signOut({bool notify = true}) async {
     _currentUser = null;
     _photoUrl = null;
+    _profileName = null;
+    phone = '';
+    farmLocation = '';
     _rememberMe = false;
     _tokenAcquiredAt = null;
     await _clearPersistedUser();
@@ -297,29 +365,14 @@ class AuthSessionService extends ChangeNotifier {
     ]);
   }
 
-  void _traceCredentials(AuthUser user, String flow) {
-    debugPrint('[AUTH_TRACE] $flow UID = ${user.uid}');
-    debugPrint(
-        '[AUTH_TRACE] requesting ID token from Identity Toolkit response');
-    debugPrint('[AUTH_TRACE] ID token acquired = ${user.idToken.isNotEmpty}');
-    debugPrint('[AUTH_TRACE] ID token length = ${user.idToken.length}');
-  }
-
-  void _logAuthFailure(
-    String operation,
-    Object error,
-    StackTrace stackTrace,
-  ) {
+  void _logAuthFailure(String operation, Object error, StackTrace stackTrace) {
+    if (!kDebugMode) return;
     if (error is AuthException) {
-      debugPrint(
-        '[AUTH_TRACE] $operation failed code=${error.code} message=${error.technicalMessage}',
-      );
+      debugPrint('[AUTH_TRACE] $operation failed code=${error.code}');
     } else if (error is ProfileProvisioningException) {
-      debugPrint(
-        '[AUTH_TRACE] $operation failed code=${error.code} message=${error.message}',
-      );
+      debugPrint('[AUTH_TRACE] $operation failed code=${error.code}');
     } else {
-      debugPrint('[AUTH_TRACE] $operation failed: $error');
+      debugPrint('[AUTH_TRACE] $operation failed: ${error.runtimeType}');
     }
     debugPrint(stackTrace.toString());
   }

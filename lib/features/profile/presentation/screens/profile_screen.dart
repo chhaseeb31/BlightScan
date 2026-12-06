@@ -1,23 +1,27 @@
-import 'package:flutter/material.dart';
+import 'package:blightscan/core/localization/app_text.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'personal_information_screen.dart';
 import '../widgets/profile_photo_avatar.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/services/auth_session_service.dart';
 import '../../../../core/utils/app_routes.dart';
-import '../../../../core/utils/navigation_utils.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final profile =
-        _UserProfile.fromSession(context.watch<AuthSessionService>());
+    final session = context.watch<AuthSessionService>();
+    final profile = _UserProfile.fromSession(session);
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppPalette(context).background,
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
@@ -25,16 +29,20 @@ class ProfileScreen extends StatelessWidget {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.pageHorizontal),
+                horizontal: AppSpacing.pageHorizontal,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: AppSpacing.xl),
-                  _buildAccountSection(context),
+                  _buildAccountSection(context, session.isSignedIn),
                   const SizedBox(height: AppSpacing.xl),
                   _buildAppSection(context),
                   const SizedBox(height: AppSpacing.xl),
-                  _buildLogoutButton(context),
+                  if (session.isSignedIn)
+                    _buildLogoutButton(context)
+                  else
+                    _buildGuestAccountActions(context),
                   const SizedBox(height: AppSpacing.xxxl),
                 ],
               ),
@@ -49,15 +57,13 @@ class ProfileScreen extends StatelessWidget {
     return SliverAppBar(
       expandedHeight: 260,
       pinned: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppPalette(context).surface,
       elevation: 0,
       flexibleSpace: FlexibleSpaceBar(
         background: Container(
           decoration: const BoxDecoration(
             gradient: AppColors.primaryGradient,
-            borderRadius: BorderRadius.vertical(
-              bottom: Radius.circular(45),
-            ),
+            borderRadius: BorderRadius.vertical(bottom: Radius.circular(45)),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -78,19 +84,16 @@ class ProfileScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 16),
-              Text(
+              AppText(
                 profile.displayName,
-                style: AppTextStyles.headlineSmall.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: AppTypography(context).headlineSmall
+                    .copyWith(color: Colors.white, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 4),
-              Text(
+              AppText(
                 profile.displayEmail,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: Colors.white.withValues(alpha: 0.8),
-                ),
+                style: AppTypography(context).bodyMedium
+                    .copyWith(color: Colors.white.withValues(alpha: 0.8)),
               ),
             ],
           ),
@@ -99,41 +102,49 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildAccountSection(BuildContext context) {
+  Widget _buildAccountSection(BuildContext context, bool isSignedIn) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Account Settings', style: AppTextStyles.titleMedium),
+        AppText('Account Settings', style: AppTypography(context).titleMedium),
         const SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(
-            color: AppColors.background,
+            color: AppPalette(context).background,
             borderRadius: BorderRadius.circular(AppRadius.card),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: AppPalette(context).border),
           ),
           child: Column(
             children: [
-              _buildMenuTile(
-                icon: Icons.person_outline_rounded,
-                label: 'Personal Information',
-                onTap: () => context.push(AppRoutes.myProfile),
-              ),
-              _buildMenuTile(
-                icon: Icons.history_rounded,
-                label: 'Scan History',
-                onTap: () => context.go(AppRoutes.history),
-              ),
-              _buildMenuTile(
-                icon: Icons.notifications_none_rounded,
-                label: 'Notifications',
-                onTap: () => context.push(AppRoutes.notifications),
-              ),
-              _buildMenuTile(
-                icon: Icons.security_rounded,
-                label: 'Account Security',
-                onTap: () => context.push(AppRoutes.settings),
-                showDivider: false,
-              ),
+              if (!isSignedIn)
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.cardPadding),
+                  child: AppText(
+                    'You are exploring as a guest. Your scans stay on this device until you create an account.',
+                    style: AppTypography(context).bodyMedium
+                        .copyWith(color: AppPalette(context).textSecondary),
+                  ),
+                ),
+              if (isSignedIn) ...[
+                _buildMenuTile(
+                  context,
+                  icon: Icons.person_outline_rounded,
+                  label: 'Personal Information',
+                  onTap: () => context.push(AppRoutes.myProfile),
+                ),
+                _buildMenuTile(
+                  context,
+                  icon: Icons.history_rounded,
+                  label: 'Scan History',
+                  onTap: () => context.go(AppRoutes.history),
+                ),
+                _buildMenuTile(
+                  context,
+                  icon: Icons.notifications_none_rounded,
+                  label: 'Notifications',
+                  onTap: () => context.push(AppRoutes.notifications),
+                ),
+              ],
             ],
           ),
         ),
@@ -141,31 +152,49 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
+  Widget _buildGuestAccountActions(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      FilledButton(
+        onPressed: () => context.push(AppRoutes.signup),
+        child: const AppText('Create account'),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton(
+        onPressed: () => context.push(AppRoutes.login),
+        child: const AppText('Log in to your account'),
+      ),
+    ],
+  );
+
   Widget _buildAppSection(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Preferences', style: AppTextStyles.titleMedium),
+        AppText('Preferences', style: AppTypography(context).titleMedium),
         const SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(
-            color: AppColors.background,
+            color: AppPalette(context).background,
             borderRadius: BorderRadius.circular(AppRadius.card),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: AppPalette(context).border),
           ),
           child: Column(
             children: [
               _buildMenuTile(
+                context,
                 icon: Icons.settings_outlined,
                 label: 'App Settings',
                 onTap: () => context.push(AppRoutes.settings),
               ),
               _buildMenuTile(
+                context,
                 icon: Icons.help_outline_rounded,
                 label: 'Help & Support',
                 onTap: () => context.push(AppRoutes.help),
               ),
               _buildMenuTile(
+                context,
                 icon: Icons.info_outline_rounded,
                 label: 'About BlightScan',
                 onTap: () => context.push(AppRoutes.about),
@@ -191,13 +220,16 @@ class ProfileScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.button),
           ),
         ),
-        child: const Text('Log Out',
-            style: TextStyle(fontWeight: FontWeight.bold)),
+        child: const AppText(
+          'Log Out',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
       ),
     );
   }
 
-  Widget _buildMenuTile({
+  Widget _buildMenuTile(
+    BuildContext context, {
     required IconData icon,
     required String label,
     String? trailing,
@@ -212,27 +244,33 @@ class ProfileScreen extends StatelessWidget {
             child: ListTile(
               onTap: onTap,
               leading: Icon(icon, color: AppColors.primary, size: 22),
-              title: Text(label, style: AppTextStyles.bodyMedium),
+              title: AppText(label, style: AppTypography(context).bodyMedium),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (trailing != null)
-                    Text(
+                    AppText(
                       trailing,
-                      style: AppTextStyles.bodySmall
-                          .copyWith(color: AppColors.textSecondary),
+                      style: AppTypography(context).bodySmall
+                          .copyWith(color: AppPalette(context).textSecondary),
                     ),
                   const SizedBox(width: 4),
-                  const Icon(Icons.chevron_right_rounded,
-                      color: AppColors.iconDefault),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppPalette(context).iconDefault,
+                  ),
                 ],
               ),
             ),
           ),
         ),
         if (showDivider)
-          const Divider(
-              height: 1, indent: 56, endIndent: 16, color: AppColors.border),
+          Divider(
+            height: 1,
+            indent: 56,
+            endIndent: 16,
+            color: AppPalette(context).border,
+          ),
       ],
     );
   }
@@ -242,14 +280,17 @@ class ProfileScreen extends StatelessWidget {
       context: context,
       builder: (_) => AlertDialog(
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.dialog)),
-        title: Text('Log Out', style: AppTextStyles.headlineSmall),
-        content: const Text('Are you sure you want to log out?'),
+          borderRadius: BorderRadius.circular(AppRadius.dialog),
+        ),
+        title: AppText('Log Out', style: AppTypography(context).headlineSmall),
+        content: const AppText('Are you sure you want to log out?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel',
-                style: TextStyle(color: AppColors.textSecondary)),
+            child: AppText(
+              'Cancel',
+              style: TextStyle(color: AppPalette(context).textSecondary),
+            ),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -267,9 +308,13 @@ class ProfileScreen extends StatelessWidget {
               backgroundColor: AppColors.error,
               elevation: 0,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.full)),
+                borderRadius: BorderRadius.circular(AppRadius.full),
+              ),
             ),
-            child: const Text('Log Out', style: TextStyle(color: Colors.white)),
+            child: const AppText(
+              'Log Out',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -280,140 +325,27 @@ class ProfileScreen extends StatelessWidget {
 // My Profile detail screen
 class MyProfileScreen extends StatelessWidget {
   const MyProfileScreen({super.key});
-
   @override
-  Widget build(BuildContext context) {
-    final profile =
-        _UserProfile.fromSession(context.watch<AuthSessionService>());
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
-        title: Text('My Profile', style: AppTextStyles.appBarTitle),
-        centerTitle: true,
-        leading: const SafeBackButton(),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.pageHorizontal),
-        child: Column(
-          children: [
-            const SizedBox(height: 16),
-            const ProfilePhotoAvatar(radius: 48),
-            const SizedBox(height: 28),
-            _ProfileField(label: 'Full Name', value: profile.displayName),
-            const SizedBox(height: 16),
-            _ProfileField(label: 'Email', value: profile.displayEmail),
-            const SizedBox(height: 16),
-            _ProfileField(label: 'Phone Number', value: profile.displayPhone),
-            const SizedBox(height: 16),
-            _ProfileField(label: 'Farm Location', value: profile.displayFarm),
-            const SizedBox(height: 16),
-            _ProfileField(
-                label: 'Primary Crop', value: profile.displayPrimaryCrop),
-            const SizedBox(height: 32),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.primarySurface,
-                borderRadius: BorderRadius.circular(AppRadius.card),
-                border: Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.15)),
-              ),
-              child: Text(
-                'Profile data is created from Firebase Authentication and used to keep your scan history private.',
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
-                  height: 1.5,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const PersonalInformationScreen();
 }
 
 class _UserProfile {
   final String? name;
   final String? email;
-  final String? phone;
-  final String? farmLocation;
-  final String? primaryCrop;
-  final int totalScans;
 
-  const _UserProfile({
-    this.name,
-    this.email,
-    this.phone,
-    this.farmLocation,
-    this.primaryCrop,
-    this.totalScans = 0,
-  });
-
-  factory _UserProfile.empty() => const _UserProfile(
-        name: null,
-        email: null,
-        phone: null,
-        farmLocation: null,
-        primaryCrop: null,
-        totalScans: 0,
-      );
+  const _UserProfile({this.name, this.email});
 
   factory _UserProfile.fromSession(AuthSessionService session) {
     final user = session.currentUser;
     if (user == null) {
-      return _UserProfile.empty();
+      return const _UserProfile(name: 'Guest grower', email: 'Guest access');
     }
-    return _UserProfile(
-      name: user.displayName,
-      email: user.email,
-      totalScans: 0,
-    );
+    return _UserProfile(name: session.displayName, email: user.email);
   }
 
   String get displayName =>
-      name?.trim().isNotEmpty == true ? name!.trim() : 'Your Name';
+      name?.trim().isNotEmpty == true ? name!.trim() : 'Guest grower';
 
   String get displayEmail =>
-      email?.trim().isNotEmpty == true ? email!.trim() : 'you@example.com';
-
-  String get displayPhone =>
-      phone?.trim().isNotEmpty == true ? phone!.trim() : 'Not set';
-
-  String get displayFarm => farmLocation?.trim().isNotEmpty == true
-      ? farmLocation!.trim()
-      : 'Sahiwal / Pakistan';
-
-  String get displayPrimaryCrop =>
-      primaryCrop?.trim().isNotEmpty == true ? primaryCrop!.trim() : 'Tomato';
-}
-
-class _ProfileField extends StatelessWidget {
-  final String label;
-  final String value;
-  const _ProfileField({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: AppTextStyles.titleSmall),
-        const SizedBox(height: 6),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: AppColors.backgroundSecondary,
-            borderRadius: BorderRadius.circular(AppRadius.input),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Text(value, style: AppTextStyles.bodyMedium),
-        ),
-      ],
-    );
-  }
+      email?.trim().isNotEmpty == true ? email!.trim() : 'Guest access';
 }

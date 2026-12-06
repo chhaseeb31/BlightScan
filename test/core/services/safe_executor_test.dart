@@ -21,14 +21,11 @@ void main() {
     test('executeWithRetry retries on failure', () async {
       final executor = SafeExecutor();
       int attempts = 0;
-      final result = await executor.executeWithRetry<int>(
-        () async {
-          attempts++;
-          if (attempts < 3) throw Exception('Fail');
-          return 42;
-        },
-        maxRetries: 3,
-      );
+      final result = await executor.executeWithRetry<int>(() async {
+        attempts++;
+        if (attempts < 3) throw Exception('Fail');
+        return 42;
+      }, maxRetries: 3);
       expect(result, equals(42));
       expect(attempts, equals(3));
     });

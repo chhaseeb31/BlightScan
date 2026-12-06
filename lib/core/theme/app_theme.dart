@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
+
 import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
 
@@ -19,22 +19,20 @@ class AppTheme {
         error: AppColors.error,
       ),
       scaffoldBackgroundColor: AppColors.background,
-      textTheme: GoogleFonts.dmSansTextTheme(ThemeData.light().textTheme),
-      appBarTheme: AppBarTheme(
+      textTheme: ThemeData.light().textTheme.apply(fontFamily: 'DMSans'),
+      appBarTheme: const AppBarTheme(
         elevation: 0,
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.textPrimary,
         systemOverlayStyle: SystemUiOverlayStyle.dark,
         centerTitle: true,
-        titleTextStyle: GoogleFonts.dmSans(
+        titleTextStyle: TextStyle(
+          fontFamily: 'DMSans',
           fontSize: 18,
           fontWeight: FontWeight.w700,
           color: AppColors.textPrimary,
         ),
-        iconTheme: const IconThemeData(
-          color: AppColors.textPrimary,
-          size: 24,
-        ),
+        iconTheme: IconThemeData(color: AppColors.textPrimary, size: 24),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -45,7 +43,8 @@ class AppTheme {
             borderRadius: BorderRadius.circular(AppRadius.button),
           ),
           elevation: 0,
-          textStyle: GoogleFonts.dmSans(
+          textStyle: const TextStyle(
+            fontFamily: 'DMSans',
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
@@ -59,7 +58,8 @@ class AppTheme {
             borderRadius: BorderRadius.circular(AppRadius.button),
           ),
           side: const BorderSide(color: AppColors.border, width: 1.5),
-          textStyle: GoogleFonts.dmSans(
+          textStyle: const TextStyle(
+            fontFamily: 'DMSans',
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
@@ -78,8 +78,10 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.input),
-          borderSide:
-              const BorderSide(color: AppColors.borderFocused, width: 1.5),
+          borderSide: const BorderSide(
+            color: AppColors.borderFocused,
+            width: 1.5,
+          ),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.input),
@@ -93,7 +95,8 @@ class AppTheme {
           horizontal: 16,
           vertical: 16,
         ),
-        hintStyle: GoogleFonts.dmSans(
+        hintStyle: const TextStyle(
+          fontFamily: 'DMSans',
           fontSize: 14,
           color: AppColors.textHint,
         ),
@@ -123,8 +126,11 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.backgroundSecondary,
         selectedColor: AppColors.primary,
-        labelStyle:
-            GoogleFonts.dmSans(fontSize: 13, fontWeight: FontWeight.w500),
+        labelStyle: const TextStyle(
+          fontFamily: 'DMSans',
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.chip),
@@ -170,22 +176,20 @@ class AppTheme {
         error: AppColors.error,
       ),
       scaffoldBackgroundColor: AppColors.darkBackground,
-      textTheme: GoogleFonts.dmSansTextTheme(ThemeData.dark().textTheme),
-      appBarTheme: AppBarTheme(
+      textTheme: ThemeData.dark().textTheme.apply(fontFamily: 'DMSans'),
+      appBarTheme: const AppBarTheme(
         elevation: 0,
         backgroundColor: AppColors.darkBackground,
         foregroundColor: AppColors.darkTextPrimary,
         systemOverlayStyle: SystemUiOverlayStyle.light,
         centerTitle: true,
-        titleTextStyle: GoogleFonts.dmSans(
+        titleTextStyle: TextStyle(
+          fontFamily: 'DMSans',
           fontSize: 18,
           fontWeight: FontWeight.w700,
           color: AppColors.darkTextPrimary,
         ),
-        iconTheme: const IconThemeData(
-          color: AppColors.darkTextPrimary,
-          size: 24,
-        ),
+        iconTheme: IconThemeData(color: AppColors.darkTextPrimary, size: 24),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -196,7 +200,8 @@ class AppTheme {
             borderRadius: BorderRadius.circular(AppRadius.button),
           ),
           elevation: 0,
-          textStyle: GoogleFonts.dmSans(
+          textStyle: const TextStyle(
+            fontFamily: 'DMSans',
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
@@ -210,7 +215,8 @@ class AppTheme {
             borderRadius: BorderRadius.circular(AppRadius.button),
           ),
           side: const BorderSide(color: AppColors.darkBorder, width: 1.5),
-          textStyle: GoogleFonts.dmSans(
+          textStyle: const TextStyle(
+            fontFamily: 'DMSans',
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
@@ -243,7 +249,8 @@ class AppTheme {
           horizontal: 16,
           vertical: 16,
         ),
-        hintStyle: GoogleFonts.dmSans(
+        hintStyle: const TextStyle(
+          fontFamily: 'DMSans',
           fontSize: 14,
           color: AppColors.darkTextHint,
         ),
@@ -273,8 +280,11 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.darkSurfaceVariant,
         selectedColor: AppColors.primary,
-        labelStyle:
-            GoogleFonts.dmSans(fontSize: 13, fontWeight: FontWeight.w500),
+        labelStyle: const TextStyle(
+          fontFamily: 'DMSans',
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.chip),

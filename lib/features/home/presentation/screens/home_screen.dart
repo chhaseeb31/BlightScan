@@ -1,14 +1,20 @@
+import '../../../../core/widgets/app_feedback.dart';
+
+import 'package:blightscan/core/localization/app_text.dart';
+
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/services/auth_session_service.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/scan_history_service.dart';
+import '../../../../core/services/weather_service.dart';
 import '../../../../core/utils/app_routes.dart';
 import '../../../history/domain/models/scan_history_record.dart';
 
@@ -24,31 +30,54 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ScanHistoryService>().loadScans();
+      if (!mounted) return;
+      _refresh();
+      context.read<AuthSessionService>().loadProfileDetails().catchError(
+        (_) {},
+      );
     });
   }
 
   Future<void> _refresh() async {
-    await context.read<ScanHistoryService>().loadScans();
+    try {
+      await context.read<ScanHistoryService>().loadScans();
+    } catch (_) {
+      if (mounted) {
+        showAppFeedback(
+          context,
+          'Could not refresh history.',
+          FeedbackKind.error,
+        );
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final firstName =
-        context.watch<AuthSessionService>().displayName.split(' ').first;
+    final session = context.watch<AuthSessionService>();
+    final firstName = session.isSignedIn
+        ? session.displayName.split(' ').first
+        : 'Farmer';
     final historyService = context.watch<ScanHistoryService>();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppPalette(context).background,
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _refresh,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.pageHorizontal,
+              AppSpacing.pageVertical,
+              AppSpacing.pageHorizontal,
+              AppSpacing.xxxl,
+            ),
             children: [
               _HomeHeader(firstName: firstName),
               const SizedBox(height: 24),
               const _HeroScanCard(),
+              const SizedBox(height: 20),
+              const _WeatherCard(),
               const SizedBox(height: 24),
               _LastScanSection(
                 scans: historyService.scans,
@@ -71,7 +100,7 @@ class _HomeHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    context.watch<AuthSessionService>();
+    final session = context.watch<AuthSessionService>();
     final notifications = context.watch<NotificationService>();
 
     return Row(
@@ -83,14 +112,27 @@ class _HomeHeader extends StatelessWidget {
             height: 48,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.primarySurface,
-              border:
-                  Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+              color: AppPalette(context).primarySurface,
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.2),
+              ),
             ),
-            child: const Icon(
-              Icons.person_rounded,
-              color: AppColors.primary,
-              size: 26,
+            child: ClipOval(
+              child: session.photoUrl == null
+                  ? const Icon(
+                      Icons.person_rounded,
+                      color: AppColors.primary,
+                      size: 26,
+                    )
+                  : Image.network(
+                      session.photoUrl!,
+                      fit: BoxFit.cover,
+                      cacheWidth: 144,
+                      errorBuilder: (_, __, ___) => const Icon(
+                        Icons.person_rounded,
+                        color: AppColors.primary,
+                      ),
+                    ),
             ),
           ),
         ),
@@ -99,18 +141,16 @@ class _HomeHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              AppText(
                 'Hello, $firstName',
-                style: AppTextStyles.headlineSmall.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                style: AppTypography(context).headlineSmall
+                    .copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 2),
-              Text(
+              AppText(
                 'Grow healthy tomatoes today',
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTypography(context).bodySmall
+                    .copyWith(color: AppPalette(context).textSecondary),
               ),
             ],
           ),
@@ -120,7 +160,7 @@ class _HomeHeader extends StatelessWidget {
             IconButton(
               onPressed: () => context.push(AppRoutes.notifications),
               icon: const Icon(Icons.notifications_none_rounded, size: 26),
-              color: AppColors.textPrimary,
+              color: AppPalette(context).textPrimary,
             ),
             if (notifications.unreadCount > 0)
               Positioned(
@@ -136,7 +176,7 @@ class _HomeHeader extends StatelessWidget {
                     minWidth: 16,
                     minHeight: 16,
                   ),
-                  child: Text(
+                  child: AppText(
                     '${notifications.unreadCount}',
                     style: const TextStyle(
                       color: Colors.white,
@@ -178,17 +218,17 @@ class _HeroScanCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   'Detect Tomato Late Blight Early',
-                  style: AppTextStyles.headlineMedium.copyWith(
+                  style: AppTypography(context).headlineMedium.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
+                AppText(
                   'Scan a clear tomato leaf image and get result, confidence, treatment, and prevention guidance.',
-                  style: AppTextStyles.bodySmall.copyWith(
+                  style: AppTypography(context).bodySmall.copyWith(
                     color: Colors.white.withValues(alpha: 0.88),
                     height: 1.45,
                   ),
@@ -209,7 +249,7 @@ class _HeroScanCard extends StatelessWidget {
                     ),
                   ),
                   icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
-                  label: const Text(
+                  label: const AppText(
                     'Start Scan',
                     style: TextStyle(fontWeight: FontWeight.w800),
                   ),
@@ -242,50 +282,244 @@ class _GuidanceSection extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(
             children: [
-              Text('Quick Guidance', style: AppTextStyles.titleMedium),
+              AppText(
+                'Quick Guidance',
+                style: AppTypography(context).titleMedium,
+              ),
             ],
           ),
         ),
         const SizedBox(height: 8),
-        SizedBox(
-          height: 160,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            children: const [
-              _GuidanceCard(
-                icon: Icons.water_drop_rounded,
-                title: 'Watering',
-                subtitle: 'Avoid wet leaves to prevent blight.',
-                color: AppColors.info,
+        Transform.translate(
+          offset: const Offset(-AppSpacing.pageHorizontal, 0),
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minWidth: MediaQuery.sizeOf(context).width,
+            maxWidth: MediaQuery.sizeOf(context).width,
+            child: SizedBox(
+              width: MediaQuery.sizeOf(context).width,
+              height: Localizations.localeOf(context).languageCode == 'ur'
+                  ? 220
+                  : 185,
+              child: ShaderMask(
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (bounds) => const LinearGradient(
+                  colors: [
+                    Colors.transparent,
+                    Colors.black,
+                    Colors.black,
+                    Colors.transparent,
+                  ],
+                  stops: [0, .055, .945, 1],
+                ).createShader(bounds),
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  children: const [
+                    _GuidanceCard(
+                      icon: Icons.water_drop_rounded,
+                      title: 'Watering',
+                      subtitle: 'Avoid wet leaves to prevent blight.',
+                      color: AppColors.info,
+                    ),
+                    SizedBox(width: 16),
+                    _GuidanceCard(
+                      icon: Icons.eco_rounded,
+                      title: 'Leaf Care',
+                      subtitle: 'Prune bottom leaves for airflow.',
+                      color: AppColors.primary,
+                    ),
+                    SizedBox(width: 16),
+                    _GuidanceCard(
+                      icon: Icons.health_and_safety_rounded,
+                      title: 'Treatment',
+                      subtitle: 'Confirm disease before choosing a treatment.',
+                      color: AppColors.warning,
+                    ),
+                    SizedBox(width: 16),
+                    _GuidanceCard(
+                      icon: Icons.shield_rounded,
+                      title: 'Prevention',
+                      subtitle: 'Use disease-resistant varieties.',
+                      color: AppColors.success,
+                    ),
+                  ],
+                ),
               ),
-              SizedBox(width: 16),
-              _GuidanceCard(
-                icon: Icons.eco_rounded,
-                title: 'Leaf Care',
-                subtitle: 'Prune bottom leaves for airflow.',
-                color: AppColors.primary,
-              ),
-              SizedBox(width: 16),
-              _GuidanceCard(
-                icon: Icons.health_and_safety_rounded,
-                title: 'Treatment',
-                subtitle: 'Apply fungicides early if detected.',
-                color: AppColors.warning,
-              ),
-              SizedBox(width: 16),
-              _GuidanceCard(
-                icon: Icons.shield_rounded,
-                title: 'Prevention',
-                subtitle: 'Use disease-resistant varieties.',
-                color: AppColors.success,
-              ),
-            ],
+            ),
           ),
         ),
       ],
     );
   }
+}
+
+class _WeatherCard extends StatefulWidget {
+  const _WeatherCard();
+
+  @override
+  State<_WeatherCard> createState() => _WeatherCardState();
+}
+
+class _WeatherCardState extends State<_WeatherCard> {
+  late final WeatherService _service;
+  late Future<FarmWeather> _weather;
+
+  @override
+  void initState() {
+    super.initState();
+    _service = WeatherService();
+    _weather = _service.currentForDeviceLocation();
+  }
+
+  @override
+  void dispose() {
+    _service.dispose();
+    super.dispose();
+  }
+
+  void _refresh() => setState(() {
+    _weather = _service.currentForDeviceLocation();
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.cardPadding),
+      decoration: BoxDecoration(
+        color: AppPalette(context).surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppPalette(context).border),
+      ),
+      child: FutureBuilder<FarmWeather>(
+        future: _weather,
+        builder: (context, snapshot) {
+          final weather = snapshot.data;
+          final issue = snapshot.error is WeatherLocationException
+              ? (snapshot.error! as WeatherLocationException).issue
+              : null;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.wb_cloudy_outlined,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: AppText(
+                      'Weather near your farm',
+                      style: AppTypography(context).titleSmall
+                          .copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: tr(context, 'Refresh weather'),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: _refresh,
+                    icon: const Icon(Icons.refresh_rounded),
+                  ),
+                ],
+              ),
+              if (snapshot.connectionState == ConnectionState.waiting)
+                const LinearProgressIndicator(minHeight: 2)
+              else if (weather == null)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: AppText(
+                        'Allow location access to see local weather and crop-care tips.',
+                        style: AppTypography(context).bodySmall
+                            .copyWith(color: AppPalette(context).textSecondary),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: issue == WeatherLocationIssue.serviceDisabled
+                          ? _service.openLocationSettings
+                          : issue ==
+                                WeatherLocationIssue.permissionPermanentlyDenied
+                          ? _service.openAppSettings
+                          : _refresh,
+                      child: AppText(
+                        issue == WeatherLocationIssue.serviceDisabled ||
+                                issue ==
+                                    WeatherLocationIssue
+                                        .permissionPermanentlyDenied
+                            ? 'Open settings'
+                            : 'Try again',
+                      ),
+                    ),
+                  ],
+                )
+              else ...[
+                Wrap(
+                  spacing: 18,
+                  runSpacing: 8,
+                  children: [
+                    _WeatherValue(
+                      icon: Icons.thermostat_rounded,
+                      value: '${weather.temperatureC.round()} °C',
+                    ),
+                    _WeatherValue(
+                      icon: Icons.water_drop_outlined,
+                      value:
+                          '${weather.humidityPercent}% ${tr(context, 'humidity')}',
+                    ),
+                    _WeatherValue(
+                      icon: Icons.grain_rounded,
+                      value: '${weather.precipitationMm.toStringAsFixed(1)} mm',
+                    ),
+                    _WeatherValue(
+                      icon: Icons.air_rounded,
+                      value: '${weather.windKph.round()} km/h',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                AppText(
+                  weather.wetOrHumid
+                      ? 'Wet or humid conditions can favor disease spread. Keep leaves dry and inspect plants; confirm treatment with a local agriculture expert.'
+                      : 'Water at soil level and keep checking plants. Weather is a guide, not a disease diagnosis.',
+                  style: AppTypography(context).bodySmall.copyWith(
+                    color: AppPalette(context).textSecondary,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                AppText(
+                  'Weather estimate · Open-Meteo',
+                  style: AppTypography(context).bodySmall.copyWith(
+                    color: AppPalette(context).textSecondary,
+                    fontSize: 10,
+                  ),
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _WeatherValue extends StatelessWidget {
+  const _WeatherValue({required this.icon, required this.value});
+
+  final IconData icon;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, size: 16, color: AppPalette(context).textSecondary),
+      const SizedBox(width: 4),
+      AppText(value, style: AppTypography(context).bodySmall),
+    ],
+  );
 }
 
 class _GuidanceCard extends StatelessWidget {
@@ -304,12 +538,12 @@ class _GuidanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 150,
+      width: 178,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.055),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: color.withValues(alpha: 0.34), width: 1.5),
+        color: AppPalette(context).surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppPalette(context).border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -322,21 +556,18 @@ class _GuidanceCard extends StatelessWidget {
             ),
             child: Icon(icon, color: color, size: 24),
           ),
-          const Spacer(),
-          Text(
+          const SizedBox(height: 12),
+          AppText(
             title,
-            style: AppTextStyles.titleSmall.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+            style: AppTypography(context).titleSmall
+                .copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 4),
-          Text(
+          AppText(
             subtitle,
-            style: AppTextStyles.bodySmall.copyWith(
-              fontSize: 11,
-              height: 1.3,
-            ),
-            maxLines: 2,
+            style: AppTypography(context).bodySmall
+                .copyWith(fontSize: 11, height: 1.3),
+            maxLines: 3,
             overflow: TextOverflow.ellipsis,
           ),
         ],
@@ -360,32 +591,31 @@ class _LastScanSection extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text('Recent Scan', style: AppTextStyles.titleMedium),
+            AppText('Recent Scan', style: AppTypography(context).titleMedium),
             const Spacer(),
             TextButton(
               onPressed: () => context.go(AppRoutes.history),
-              child: const Text('View all'),
+              child: const AppText('View all'),
             ),
           ],
         ),
         const SizedBox(height: 8),
         if (isLoading)
-          const _Card(
-            child: Center(child: CircularProgressIndicator()),
-          )
+          const _Card(child: Center(child: CircularProgressIndicator()))
         else if (last == null)
           _Card(
             child: Row(
               children: [
-                const Icon(Icons.history_rounded,
-                    color: AppColors.textSecondary),
+                Icon(
+                  Icons.history_rounded,
+                  color: AppPalette(context).textSecondary,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     'No saved scans yet. Start your first tomato leaf diagnosis.',
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
+                    style: AppTypography(context).bodyMedium
+                        .copyWith(color: AppPalette(context).textSecondary),
                   ),
                 ),
               ],
@@ -405,35 +635,34 @@ class _LastScanTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = record.isHealthy ? AppColors.success : AppColors.error;
+    final color = record.isHealthy
+        ? AppPalette(context).primaryDark
+        : record.status == 'diseased'
+        ? Theme.of(context).colorScheme.error
+        : AppPalette(context).textSecondary;
     return _Card(
       onTap: () => context.push(AppRoutes.result, extra: record.toScanResult()),
       child: Row(
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: _HistoryImage(
-                path: record.imageUrl.isNotEmpty
-                    ? record.imageUrl
-                    : record.imagePath),
+            child: _HistoryImage(path: record.displayImage),
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   record.diseaseName,
-                  style: AppTextStyles.titleSmall.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: AppTypography(context).titleSmall
+                      .copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  '${(record.confidenceScore * 100).toInt()}% confidence • ${record.cropName}',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                AppText(
+                  '${tr(context, 'Model score')} · ${(record.confidenceScore * 100).round()}% · ${tr(context, record.cropName)}',
+                  style: AppTypography(context).bodySmall
+                      .copyWith(color: AppPalette(context).textSecondary),
                 ),
               ],
             ),
@@ -444,12 +673,10 @@ class _LastScanTile extends StatelessWidget {
               color: color.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(100),
             ),
-            child: Text(
-              record.status.toUpperCase(),
-              style: AppTextStyles.labelSmall.copyWith(
-                color: color,
-                fontWeight: FontWeight.w800,
-              ),
+            child: AppText(
+              record.isDemo ? 'Demo' : record.status,
+              style: AppTypography(context).labelSmall
+                  .copyWith(color: color, fontWeight: FontWeight.w800),
             ),
           ),
         ],
@@ -466,12 +693,18 @@ class _HistoryImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (Uri.tryParse(path)?.scheme == 'https') {
-      return Image.network(path,
+      return Image.network(
+        path,
+        width: 64,
+        height: 64,
+        fit: BoxFit.cover,
+        cacheWidth: (64 * MediaQuery.devicePixelRatioOf(context)).round(),
+        errorBuilder: (_, __, ___) => const SizedBox(
           width: 64,
           height: 64,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const SizedBox(
-              width: 64, height: 64, child: Icon(Icons.broken_image_outlined)));
+          child: Icon(Icons.broken_image_outlined),
+        ),
+      );
     }
     final file = File(path);
     if (path.isNotEmpty && file.existsSync()) {
@@ -482,15 +715,16 @@ class _HistoryImage extends StatelessWidget {
         height: 64,
         fit: BoxFit.cover,
         cacheWidth: cacheSize,
-        cacheHeight: cacheSize,
       );
     }
     return Container(
       width: 64,
       height: 64,
-      color: AppColors.primarySurface,
-      child: const Icon(Icons.image_not_supported_outlined,
-          color: AppColors.primary),
+      color: AppPalette(context).primarySurface,
+      child: const Icon(
+        Icons.image_not_supported_outlined,
+        color: AppColors.primary,
+      ),
     );
   }
 }
@@ -507,9 +741,11 @@ class _Card extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppPalette(context).surface,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.border.withValues(alpha: 0.65)),
+        border: Border.all(
+          color: AppPalette(context).border.withValues(alpha: 0.65),
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),

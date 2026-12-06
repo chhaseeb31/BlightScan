@@ -1,3 +1,5 @@
+import '../../../../core/config/app_config.dart';
+
 /// Disease analysis result model
 class DiseaseResult {
   final String cropName;
@@ -38,26 +40,31 @@ class DiseaseResult {
     }
   }
 
+  String get statusLabel =>
+      status.toLowerCase() == 'diseased' ? 'Suspected' : status.toUpperCase();
+
   // Confidence display
   String get confidencePercentage => '${(confidenceScore * 100).toInt()}%';
 
-  // Is confidence low (< 70%)
-  bool get isLowConfidence => confidenceScore < 0.7;
+  // Shares the scan workflow’s provisional review boundary.
+  bool get isLowConfidence => confidenceScore < AppConfig.mlConfidenceThreshold;
 
   factory DiseaseResult.fromJson(Map<String, dynamic> json) {
     return DiseaseResult(
       cropName: json['cropName'] as String? ?? 'Unknown',
       diseaseName: json['diseaseName'] as String? ?? 'Unknown Disease',
       diseaseImageUrl: json['diseaseImageUrl'] as String? ?? '',
-      confidenceScore: (json['confidenceScore'] as num?)?.toDouble() ?? 0.85,
-      severity: json['severity'] as String? ?? 'moderate',
-      status: json['status'] as String? ?? 'diseased',
+      confidenceScore: (json['confidenceScore'] as num?)?.toDouble() ?? 0,
+      severity: json['severity'] as String? ?? 'review',
+      status: json['status'] as String? ?? 'review',
       description: json['description'] as String? ?? '',
-      treatments: (json['treatments'] as List?)
+      treatments:
+          (json['treatments'] as List?)
               ?.map((e) => TreatmentStep.fromJson(e as Map<String, dynamic>))
               .toList() ??
           [],
-      preventionTips: (json['preventionTips'] as List?)
+      preventionTips:
+          (json['preventionTips'] as List?)
               ?.map((e) => PreventionTip.fromJson(e as Map<String, dynamic>))
               .toList() ??
           [],
@@ -68,17 +75,17 @@ class DiseaseResult {
   }
 
   Map<String, dynamic> toJson() => {
-        'cropName': cropName,
-        'diseaseName': diseaseName,
-        'diseaseImageUrl': diseaseImageUrl,
-        'confidenceScore': confidenceScore,
-        'severity': severity,
-        'status': status,
-        'description': description,
-        'treatments': treatments.map((e) => e.toJson()).toList(),
-        'preventionTips': preventionTips.map((e) => e.toJson()).toList(),
-        'details': details.toJson(),
-      };
+    'cropName': cropName,
+    'diseaseName': diseaseName,
+    'diseaseImageUrl': diseaseImageUrl,
+    'confidenceScore': confidenceScore,
+    'severity': severity,
+    'status': status,
+    'description': description,
+    'treatments': treatments.map((e) => e.toJson()).toList(),
+    'preventionTips': preventionTips.map((e) => e.toJson()).toList(),
+    'details': details.toJson(),
+  };
 }
 
 class TreatmentStep {
@@ -107,12 +114,12 @@ class TreatmentStep {
   }
 
   Map<String, dynamic> toJson() => {
-        'step': step,
-        'title': title,
-        'description': description,
-        'icon': icon,
-        'isCompleted': isCompleted,
-      };
+    'step': step,
+    'title': title,
+    'description': description,
+    'icon': icon,
+    'isCompleted': isCompleted,
+  };
 }
 
 class PreventionTip {
@@ -135,10 +142,10 @@ class PreventionTip {
   }
 
   Map<String, dynamic> toJson() => {
-        'title': title,
-        'description': description,
-        'icon': icon,
-      };
+    'title': title,
+    'description': description,
+    'icon': icon,
+  };
 }
 
 class DiseaseDetails {
@@ -167,18 +174,18 @@ class DiseaseDetails {
   }
 
   factory DiseaseDetails.empty() => DiseaseDetails(
-        overview: '',
-        pathogen: '',
-        optimalTemperature: '',
-        humidity: '',
-        spreadMechanism: '',
-      );
+    overview: '',
+    pathogen: '',
+    optimalTemperature: '',
+    humidity: '',
+    spreadMechanism: '',
+  );
 
   Map<String, dynamic> toJson() => {
-        'overview': overview,
-        'pathogen': pathogen,
-        'optimalTemperature': optimalTemperature,
-        'humidity': humidity,
-        'spreadMechanism': spreadMechanism,
-      };
+    'overview': overview,
+    'pathogen': pathogen,
+    'optimalTemperature': optimalTemperature,
+    'humidity': humidity,
+    'spreadMechanism': spreadMechanism,
+  };
 }

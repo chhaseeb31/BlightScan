@@ -1,7 +1,11 @@
-// ignore_for_file: deprecated_member_use
+import 'package:blightscan/core/localization/app_text.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/services/preferences_service.dart';
+
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -17,16 +21,21 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   // Theme & Language
-  String selectedTheme = 'Light';
-  String selectedLanguage = 'English (US)';
+  String get selectedTheme => switch (appPreferences.themeMode) {
+    ThemeMode.light => 'Light',
+    ThemeMode.dark => 'Dark',
+    _ => 'System Default',
+  };
+  String get selectedLanguage =>
+      appPreferences.locale.languageCode == 'ur' ? 'Urdu' : 'English';
 
   // Scan alert toggles
-  bool scanQualityAlerts = true;
+  bool get scanQualityAlerts => appPreferences.scanQualityAlerts;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundSecondary,
+      backgroundColor: AppPalette(context).backgroundSecondary,
       appBar: const GSAppBar(title: 'Settings'),
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
@@ -38,9 +47,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _ToggleTile(
                 icon: Icons.notifications_active_outlined,
                 label: 'Scan Quality Alerts',
-                subtitle: 'Show warnings for blurry or low-light tomato leaf images',
+                subtitle:
+                    'Show warnings for blurry or low-light tomato leaf images',
                 value: scanQualityAlerts,
-                onChanged: (v) => setState(() => scanQualityAlerts = v),
+                onChanged: (v) {
+                  appPreferences.setQualityAlerts(v);
+                  setState(() {});
+                },
                 showDivider: false,
               ),
             ],
@@ -101,18 +114,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildSection(
-      {required String label, required List<Widget> children}) {
+  Widget _buildSection({
+    required String label,
+    required List<Widget> children,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(
-              AppSpacing.pageHorizontal, 0, AppSpacing.pageHorizontal, 12),
-          child: Text(
+            AppSpacing.pageHorizontal,
+            0,
+            AppSpacing.pageHorizontal,
+            12,
+          ),
+          child: AppText(
             label,
-            style: AppTextStyles.labelMedium.copyWith(
-              color: AppColors.textSecondary,
+            style: AppTypography(context).labelMedium.copyWith(
+              color: AppPalette(context).textSecondary,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.2,
               fontSize: 11,
@@ -121,11 +140,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         Container(
           margin: const EdgeInsets.fromLTRB(
-              AppSpacing.pageHorizontal, 0, AppSpacing.pageHorizontal, 24),
+            AppSpacing.pageHorizontal,
+            0,
+            AppSpacing.pageHorizontal,
+            24,
+          ),
           decoration: BoxDecoration(
-            color: AppColors.background,
+            color: AppPalette(context).background,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border.withValues(alpha: 0.5)),
+            border: Border.all(
+              color: AppPalette(context).border.withValues(alpha: 0.5),
+            ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.02),
@@ -145,43 +170,64 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (_) => AlertDialog(
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.dialog)),
-        title: Text('Choose Theme', style: AppTextStyles.headlineSmall),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: ['System Default', 'Light', 'Dark']
-              .map(
-                (t) => RadioListTile<String>(
-                  title: Text(t, style: AppTextStyles.bodyMedium),
-                  value: t,
-                  groupValue: selectedTheme,
-                  onChanged: (value) {
-                    setState(() {
-                      selectedTheme = value!;
-                    });
-                    Navigator.pop(context);
-                  },
-                  activeColor: AppColors.primary,
-                  contentPadding: EdgeInsets.zero,
-                ),
-              )
-              .toList(),
+          borderRadius: BorderRadius.circular(AppRadius.dialog),
+        ),
+        title: AppText(
+          'Choose Theme',
+          style: AppTypography(context).headlineSmall,
+        ),
+        content: RadioGroup<String>(
+          groupValue: selectedTheme,
+          onChanged: (value) {
+            if (value == null) return;
+            setState(() {
+              appPreferences.setTheme(
+                value == 'Dark'
+                    ? ThemeMode.dark
+                    : value == 'Light'
+                    ? ThemeMode.light
+                    : ThemeMode.system,
+              );
+            });
+            Navigator.pop(context);
+          },
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: ['System Default', 'Light', 'Dark']
+                .map(
+                  (t) => RadioListTile<String>(
+                    title: AppText(t, style: AppTypography(context).bodyMedium),
+                    value: t,
+                    activeColor: AppColors.primary,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                )
+                .toList(),
+          ),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text('Cancel',
-                  style: AppTextStyles.labelMedium
-                      .copyWith(color: AppColors.textSecondary))),
+            onPressed: () => Navigator.pop(context),
+            child: AppText(
+              'Cancel',
+              style: AppTypography(context).labelMedium
+                  .copyWith(color: AppPalette(context).textSecondary),
+            ),
+          ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context),
             style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.full))),
-            child: Text('OK',
-                style: AppTextStyles.labelMedium.copyWith(color: Colors.white)),
+              backgroundColor: AppColors.primary,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.full),
+              ),
+            ),
+            child: AppText(
+              'OK',
+              style: AppTypography(context).labelMedium
+                  .copyWith(color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -189,11 +235,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _showLanguageSheet(BuildContext context) {
-    final langs = [
-      ('🇺🇸', 'English (US)'),
-      ('🇬🇧', 'English (UK)'),
-      ('🇵🇰', 'Urdu'),
-    ];
+    final langs = [('🌐', 'English'), ('🇵🇰', 'Urdu')];
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -203,23 +245,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
         maxChildSize: 0.45,
         minChildSize: 0.45,
         builder: (_, ctrl) => Container(
-          decoration: const BoxDecoration(
-            color: AppColors.background,
-            borderRadius: BorderRadius.vertical(
-                top: Radius.circular(AppRadius.bottomSheet)),
+          decoration: BoxDecoration(
+            color: AppPalette(context).background,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadius.bottomSheet),
+            ),
           ),
           child: Column(
             children: [
               const SizedBox(height: 12),
               Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                      color: AppColors.border,
-                      borderRadius: BorderRadius.circular(2))),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppPalette(context).border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text('App Language', style: AppTextStyles.headlineSmall),
+                child: AppText(
+                  'App Language',
+                  style: AppTypography(context).headlineSmall,
+                ),
               ),
               Expanded(
                 child: ListView.builder(
@@ -228,37 +276,52 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   itemBuilder: (_, i) => GestureDetector(
                     onTap: () {
                       setState(() {
-                        selectedLanguage = langs[i].$2;
+                        appPreferences.setLanguage(
+                          langs[i].$2 == 'Urdu' ? 'ur' : 'en',
+                        );
                       });
                       Navigator.pop(context);
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 14),
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
                       decoration: BoxDecoration(
                         border: Border.all(
-                            color: selectedLanguage == langs[i].$2
-                                ? AppColors.primary
-                                : Colors.transparent,
-                            width: 1.5),
+                          color: selectedLanguage == langs[i].$2
+                              ? AppColors.primary
+                              : Colors.transparent,
+                          width: 1.5,
+                        ),
                         borderRadius: BorderRadius.circular(AppRadius.md),
                         color: selectedLanguage == langs[i].$2
-                            ? AppColors.primarySurface
+                            ? AppPalette(context).primarySurface
                             : Colors.transparent,
                       ),
                       margin: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 3),
+                        horizontal: 16,
+                        vertical: 3,
+                      ),
                       child: Row(
                         children: [
-                          Text(langs[i].$1,
-                              style: const TextStyle(fontSize: 22)),
+                          AppText(
+                            langs[i].$1,
+                            style: const TextStyle(fontSize: 22),
+                          ),
                           const SizedBox(width: 12),
                           Expanded(
-                              child: Text(langs[i].$2,
-                                  style: AppTextStyles.bodyMedium)),
+                            child: AppText(
+                              langs[i].$2,
+                              style: AppTypography(context).bodyMedium,
+                            ),
+                          ),
                           if (selectedLanguage == langs[i].$2)
-                            const Icon(Icons.check_rounded,
-                                color: AppColors.primary, size: 20),
+                            const Icon(
+                              Icons.check_rounded,
+                              color: AppColors.primary,
+                              size: 20,
+                            ),
                         ],
                       ),
                     ),
@@ -301,7 +364,7 @@ class _ToggleTile extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppColors.primarySurface,
+                  color: AppPalette(context).primarySurface,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(icon, color: AppColors.primary, size: 22),
@@ -311,18 +374,20 @@ class _ToggleTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(label,
-                        style: AppTextStyles.bodyMedium
-                            .copyWith(fontWeight: FontWeight.w600)),
+                    AppText(
+                      label,
+                      style: AppTypography(context).bodyMedium
+                          .copyWith(fontWeight: FontWeight.w600),
+                    ),
                     const SizedBox(height: 2),
-                    Text(subtitle, style: AppTextStyles.bodySmall),
+                    AppText(subtitle, style: AppTypography(context).bodySmall),
                   ],
                 ),
               ),
               Switch(
                 value: value,
                 onChanged: onChanged,
-                activeColor: Colors.white,
+                activeThumbColor: Colors.white,
                 activeTrackColor: AppColors.primary,
               ),
             ],
@@ -363,26 +428,31 @@ class _NavTile extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppColors.primarySurface,
+                    color: AppPalette(context).primarySurface,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(icon, color: AppColors.primary, size: 22),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
-                  child: Text(label,
-                      style: AppTextStyles.bodyMedium
-                          .copyWith(fontWeight: FontWeight.w600)),
+                  child: AppText(
+                    label,
+                    style: AppTypography(context).bodyMedium
+                        .copyWith(fontWeight: FontWeight.w600),
+                  ),
                 ),
                 if (trailing != null)
-                  Text(
+                  AppText(
                     trailing!,
-                    style: AppTextStyles.bodySmall
-                        .copyWith(color: AppColors.textSecondary),
+                    style: AppTypography(context).bodySmall
+                        .copyWith(color: AppPalette(context).textSecondary),
                   ),
                 const SizedBox(width: 8),
-                const Icon(Icons.chevron_right_rounded,
-                    size: 20, color: AppColors.iconDefault),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: AppPalette(context).iconDefault,
+                ),
               ],
             ),
           ),
@@ -417,21 +487,23 @@ class _StaticTile extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppColors.primarySurface,
+                  color: AppPalette(context).primarySurface,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(icon, color: AppColors.primary, size: 22),
               ),
               const SizedBox(width: 16),
               Expanded(
-                child: Text(label,
-                    style: AppTextStyles.bodyMedium
-                        .copyWith(fontWeight: FontWeight.w600)),
+                child: AppText(
+                  label,
+                  style: AppTypography(context).bodyMedium
+                      .copyWith(fontWeight: FontWeight.w600),
+                ),
               ),
-              Text(
+              AppText(
                 trailing,
-                style: AppTextStyles.bodySmall
-                    .copyWith(color: AppColors.textSecondary),
+                style: AppTypography(context).bodySmall
+                    .copyWith(color: AppPalette(context).textSecondary),
               ),
             ],
           ),

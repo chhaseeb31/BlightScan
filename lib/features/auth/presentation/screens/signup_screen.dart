@@ -1,4 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:blightscan/core/localization/app_text.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/widgets/farm_location_field.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -19,6 +23,8 @@ class SignupScreen extends StatefulWidget {
 }
 
 class _SignupScreenState extends State<SignupScreen> {
+  final _phoneController = TextEditingController();
+  final _locationController = TextEditingController();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -27,6 +33,8 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   void dispose() {
+    _phoneController.dispose();
+    _locationController.dispose();
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -41,10 +49,12 @@ class _SignupScreenState extends State<SignupScreen> {
     setState(() => _isLoading = true);
 
     final result = await context.read<AuthSessionService>().signUp(
-          name: _nameController.text,
-          email: _emailController.text,
-          password: _passwordController.text,
-        );
+      phone: _phoneController.text,
+      farmLocation: _locationController.text,
+      name: _nameController.text,
+      email: _emailController.text,
+      password: _passwordController.text,
+    );
 
     if (!mounted) return;
     setState(() => _isLoading = false);
@@ -58,7 +68,7 @@ class _SignupScreenState extends State<SignupScreen> {
   void _showMessage(String message, {required bool isError}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: AppText(message),
         backgroundColor: isError ? AppColors.error : AppColors.success,
       ),
     );
@@ -67,7 +77,7 @@ class _SignupScreenState extends State<SignupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppPalette(context).background,
       appBar: const GSAppBar(title: '', showBack: true),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -81,11 +91,14 @@ class _SignupScreenState extends State<SignupScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: AppSpacing.lg),
-                Text('Create Account', style: AppTextStyles.headlineLarge),
+                AppText(
+                  'Create Account',
+                  style: AppTypography(context).headlineLarge,
+                ),
                 const SizedBox(height: 8),
-                Text(
+                AppText(
                   'Join BlightScan and detect Tomato Late Blight early',
-                  style: AppTextStyles.bodyMedium,
+                  style: AppTypography(context).bodyMedium,
                 ),
                 const SizedBox(height: AppSpacing.xxl),
                 GSInputField(
@@ -106,6 +119,25 @@ class _SignupScreenState extends State<SignupScreen> {
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 GSInputField(
+                  label: 'Phone Number',
+                  hint: '+92 300 1234567',
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  validator: InputValidators.phone,
+                  prefixIcon: const Icon(Icons.phone_outlined),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                FarmLocationField(
+                  controller: _locationController,
+                  autoLocate: true,
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                const ListTile(
+                  title: AppText('Primary Crop'),
+                  subtitle: AppText('Tomato'),
+                  trailing: Icon(Icons.lock_outline),
+                ),
+                GSInputField(
                   label: 'Password',
                   hint: 'Create a password',
                   controller: _passwordController,
@@ -114,11 +146,10 @@ class _SignupScreenState extends State<SignupScreen> {
                   validator: InputValidators.strongPassword,
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Text(
+                AppText(
                   'Use at least 8 characters with uppercase, lowercase, and a number.',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTypography(context).bodySmall
+                      .copyWith(color: AppPalette(context).textSecondary),
                 ),
                 const SizedBox(height: AppSpacing.xxl),
                 GSButton(
@@ -130,17 +161,16 @@ class _SignupScreenState extends State<SignupScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
+                    AppText(
                       'Already have an account?',
-                      style: AppTextStyles.bodyMedium,
+                      style: AppTypography(context).bodyMedium,
                     ),
                     TextButton(
                       onPressed: () => context.pop(),
-                      child: Text(
+                      child: AppText(
                         'Login',
-                        style: AppTextStyles.labelLarge.copyWith(
-                          color: AppColors.primary,
-                        ),
+                        style: AppTypography(context).labelLarge
+                            .copyWith(color: AppColors.primary),
                       ),
                     ),
                   ],

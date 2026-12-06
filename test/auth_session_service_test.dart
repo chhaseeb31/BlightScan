@@ -17,52 +17,61 @@ void main() {
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('refreshes expired tokens once and preserves remember-me choice',
-      () async {
-    var now = DateTime.utc(2026);
-    final identity = _FakeIdentityService();
-    final session = AuthSessionService(
-      identityService: identity,
-      userProfileService: _FakeProfileService((_) async {}),
-      now: () => now,
-    );
-    await session.signIn(
-        email: _testUser.email, password: 'password', rememberMe: false);
-    expect(await session.getValidIdToken(), _testUser.idToken);
-    expect(identity.refreshCalls, 0);
-    now = now.add(const Duration(minutes: 55));
-    final tokens = await Future.wait(
-        [session.getValidIdToken(), session.getValidIdToken()]);
-    expect(tokens, ['renewed-token', 'renewed-token']);
-    expect(identity.refreshCalls, 1);
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('auth.refreshToken'), isNull);
-  });
+  test(
+    'refreshes expired tokens once and preserves remember-me choice',
+    () async {
+      var now = DateTime.utc(2026);
+      final identity = _FakeIdentityService();
+      final session = AuthSessionService(
+        identityService: identity,
+        userProfileService: _FakeProfileService((_) async {}),
+        now: () => now,
+      );
+      await session.signIn(
+        email: _testUser.email,
+        password: 'password',
+        rememberMe: false,
+      );
+      expect(await session.getValidIdToken(), _testUser.idToken);
+      expect(identity.refreshCalls, 0);
+      now = now.add(const Duration(minutes: 55));
+      final tokens = await Future.wait([
+        session.getValidIdToken(),
+        session.getValidIdToken(),
+      ]);
+      expect(tokens, ['renewed-token', 'renewed-token']);
+      expect(identity.refreshCalls, 1);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('auth.refreshToken'), isNull);
+    },
+  );
 
-  test('publishes the authenticated session only after profile provisioning',
-      () async {
-    late AuthSessionService session;
-    var sessionWasPublishedDuringProvisioning = false;
-    final profileService = _FakeProfileService((_) async {
-      sessionWasPublishedDuringProvisioning = session.isSignedIn;
-    });
-    session = AuthSessionService(
-      identityService: _FakeIdentityService(),
-      userProfileService: profileService,
-    );
+  test(
+    'publishes the authenticated session only after profile provisioning',
+    () async {
+      late AuthSessionService session;
+      var sessionWasPublishedDuringProvisioning = false;
+      final profileService = _FakeProfileService((_) async {
+        sessionWasPublishedDuringProvisioning = session.isSignedIn;
+      });
+      session = AuthSessionService(
+        identityService: _FakeIdentityService(),
+        userProfileService: profileService,
+      );
 
-    final result = await session.signUp(
-      name: _testUser.displayName,
-      email: _testUser.email,
-      password: 'test-password',
-    );
+      final result = await session.signUp(
+        name: _testUser.displayName,
+        email: _testUser.email,
+        password: 'test-password',
+      );
 
-    expect(result.isSuccess, isTrue);
-    expect(sessionWasPublishedDuringProvisioning, isFalse);
-    expect(profileService.provisionedUser?.uid, _testUser.uid);
-    expect(profileService.provisionedUser?.idToken, _testUser.idToken);
-    expect(session.currentUser?.uid, _testUser.uid);
-  });
+      expect(result.isSuccess, isTrue);
+      expect(sessionWasPublishedDuringProvisioning, isFalse);
+      expect(profileService.provisionedUser?.uid, _testUser.uid);
+      expect(profileService.provisionedUser?.idToken, _testUser.idToken);
+      expect(session.currentUser?.uid, _testUser.uid);
+    },
+  );
 
   test('allows sign-in retry after signup provisioning fails', () async {
     var provisionAttempts = 0;
@@ -109,11 +118,12 @@ class _FakeIdentityService extends FirebaseIdentityService {
   int refreshCalls = 0;
 
   @override
-  Future<AuthUser> refreshSession(
-      {required String refreshToken,
-      String? fallbackUid,
-      String? fallbackName,
-      String? fallbackEmail}) async {
+  Future<AuthUser> refreshSession({
+    required String refreshToken,
+    String? fallbackUid,
+    String? fallbackName,
+    String? fallbackEmail,
+  }) async {
     refreshCalls++;
     return _testUser.copyWith(idToken: 'renewed-token');
   }

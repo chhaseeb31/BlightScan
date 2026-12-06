@@ -1,0 +1,100 @@
+{
+  "model_file": "blightscan_v3_demo_float32.tflite",
+  "model_version": "V3_internal_demo",
+  "source_checkpoint": "/content/drive/MyDrive/Tomato_FYP/model_runs/BlightScan_ModelV3/v3_05_checkpoints/fine_epoch_05.keras",
+  "source_checkpoint_sha256": "d3264ba9dd1aadfab5668f5ef784e4129e3c3e865a86af49325364e15770ee85",
+  "classes": [
+    "Healthy",
+    "Late Blight",
+    "Other Tomato Conditions"
+  ],
+  "input_shape": [
+    1,
+    224,
+    224,
+    3
+  ],
+  "input_type": "float32",
+  "preprocessing": "RGB 0..255, resize_with_pad to 224x224 black letterbox, NO /255",
+  "output_shape": [
+    1,
+    3
+  ],
+  "output": "softmax class scores (NOT calibrated confidence)",
+  "keras_tflite_max_absolute_difference": 2.5331974029541016e-06,
+  "v3_new_detached_leaf_validation": {
+    "n": 356,
+    "confusion_matrix": [
+      [
+        68,
+        2,
+        5
+      ],
+      [
+        0,
+        69,
+        5
+      ],
+      [
+        10,
+        7,
+        190
+      ]
+    ],
+    "accuracy": 0.9185393258426966,
+    "macro_f1": 0.9101481864639759,
+    "recall": {
+      "Healthy": 0.9066666666666666,
+      "Late Blight": 0.9324324324324325,
+      "Other Tomato Conditions": 0.9178743961352657
+    },
+    "support": {
+      "Healthy": 75,
+      "Late Blight": 74,
+      "Other Tomato Conditions": 207
+    },
+    "healthy_called_late": 2,
+    "other_called_late": 7,
+    "late_missed": 5
+  },
+  "v3_pakistan_field_validation": {
+    "n": 116,
+    "confusion_matrix": [
+      [
+        12,
+        4,
+        4
+      ],
+      [
+        2,
+        7,
+        6
+      ],
+      [
+        17,
+        8,
+        56
+      ]
+    ],
+    "accuracy": 0.646551724137931,
+    "macro_f1": 0.5480859010270774,
+    "recall": {
+      "Healthy": 0.6,
+      "Late Blight": 0.4666666666666667,
+      "Other Tomato Conditions": 0.691358024691358
+    },
+    "support": {
+      "Healthy": 20,
+      "Late Blight": 15,
+      "Other Tomato Conditions": 81
+    },
+    "healthy_called_late": 4,
+    "other_called_late": 8,
+    "late_missed": 8
+  },
+  "independent_phone_test_completed": false,
+  "expert_label_review_completed": false,
+  "deployment_status": "EXPERIMENTAL PROTOTYPE ONLY; NOT A RELIABLE DIAGNOSIS",
+  "no_test_data_used_in_export": true,
+  "source_validation_report": "/content/drive/MyDrive/Tomato_FYP/model_runs/BlightScan_ModelV3/v3_05_validation_decision.json"
+}

@@ -1,7 +1,11 @@
+import 'package:blightscan/core/localization/app_text.dart';
+
 import 'dart:io';
+
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../providers/scan_controller.dart';
 
 class ScanCameraPreview extends StatelessWidget {
@@ -30,15 +34,15 @@ class ScanCameraPreview extends StatelessWidget {
       final mediaQuery = MediaQuery.of(context);
       return Image.file(
         File(controller.capturedImage!.path),
-        fit: BoxFit.cover,
+        fit: BoxFit.contain,
         width: double.infinity,
         height: double.infinity,
+        errorBuilder: (context, error, stackTrace) => const Center(
+          child: Icon(Icons.broken_image_outlined, color: Colors.white70),
+        ),
         cacheWidth: (mediaQuery.size.width * mediaQuery.devicePixelRatio)
             .round()
             .clamp(1, 1600),
-        cacheHeight: (mediaQuery.size.height * mediaQuery.devicePixelRatio)
-            .round()
-            .clamp(1, 2400),
       );
     }
 
@@ -76,7 +80,7 @@ class ScanCameraPreview extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            Text(
+            AppText(
               'Initializing Camera',
               style: theme.textTheme.titleMedium?.copyWith(color: Colors.white),
             ),

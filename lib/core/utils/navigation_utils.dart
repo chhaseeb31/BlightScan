@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+
 import 'app_routes.dart';
 
 /// NavigationService - Centralized navigation handling for safe and reliable routing
@@ -18,8 +19,9 @@ class NavigationService {
   bool _shouldDebounce() {
     if (_isNavigating) return true;
     if (_lastNavigationTime != null) {
-      final elapsed =
-          DateTime.now().difference(_lastNavigationTime!).inMilliseconds;
+      final elapsed = DateTime.now()
+          .difference(_lastNavigationTime!)
+          .inMilliseconds;
       if (elapsed < _debounceMs) return true;
     }
     return false;
@@ -65,8 +67,11 @@ class NavigationService {
   }
 
   /// Safe push replacement with debounce
-  Future<void> pushReplacement(BuildContext context, String route,
-      {Object? extra}) async {
+  Future<void> pushReplacement(
+    BuildContext context,
+    String route, {
+    Object? extra,
+  }) async {
     if (_shouldDebounce() || !context.mounted) return;
 
     _startNavigation();
@@ -130,8 +135,10 @@ class NavigationUtils {
   static bool _isNavigating = false;
 
   /// Safely navigate back with debounce protection
-  static Future<void> safePop(BuildContext context,
-      {String? fallbackRoute}) async {
+  static Future<void> safePop(
+    BuildContext context, {
+    String? fallbackRoute,
+  }) async {
     if (_isNavigating || !context.mounted) return;
 
     _isNavigating = true;

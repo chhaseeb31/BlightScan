@@ -1,14 +1,19 @@
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../features/notifications/domain/models/app_notification.dart';
 import 'auth_session_service.dart';
+import '../config/app_config.dart';
 
-final NotificationService appNotifications =
-    NotificationService(authSession: authSession);
+final NotificationService appNotifications = NotificationService(
+  authSession: authSession,
+  enableDemo: AppConfig.enableDemoMode,
+);
 
 class NotificationService extends ChangeNotifier {
-  NotificationService({required this.authSession}) {
+  NotificationService({required this.authSession, this.enableDemo = false}) {
     authSession.addListener(_onAuthChanged);
   }
 
@@ -28,6 +33,7 @@ class NotificationService extends ChangeNotifier {
   }
 
   final AuthSessionService authSession;
+  final bool enableDemo;
   List<AppNotification> _notifications = [];
   bool _isLoading = false;
 
@@ -52,11 +58,47 @@ class NotificationService extends ChangeNotifier {
       _notifications = [];
       if (raw != null) {
         final List<dynamic> list = jsonDecode(raw);
-        _notifications =
-            list.map((item) => AppNotification.fromLocalJson(item)).toList();
+        _notifications = list
+            .map((item) => AppNotification.fromLocalJson(item))
+            .toList();
         _notifications.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       }
-      _notifications.removeWhere((item) => item.id.startsWith('demo_'));
+      if (!enableDemo) {
+        _notifications.removeWhere((item) => item.id.startsWith('demo_'));
+      }
+      final seededKey = '$_localKey.demoSeeded';
+      if (enableDemo &&
+          _notifications.isEmpty &&
+          prefs.getBool(seededKey) != true) {
+        final now = DateTime.now();
+        _notifications = [
+          AppNotification(
+            id: 'demo_welcome',
+            title: 'Welcome to your crop companion',
+            message:
+                'Demo · Explore scans, care guidance and the grower community.',
+            createdAt: now,
+            type: NotificationType.system,
+          ),
+          AppNotification(
+            id: 'demo_scan',
+            title: 'Your sample scan is ready',
+            message:
+                'Demo · See how a leaf result and treatment plan will look.',
+            createdAt: now.subtract(const Duration(hours: 2)),
+            type: NotificationType.scan,
+          ),
+          AppNotification(
+            id: 'demo_community',
+            title: 'A little knowledge goes a long way',
+            message: 'Demo · Growers are sharing their tomato care routines.',
+            createdAt: now.subtract(const Duration(days: 1)),
+            type: NotificationType.community,
+          ),
+        ];
+        await _saveToPrefs();
+        await prefs.setBool(seededKey, true);
+      }
     } catch (e) {
       debugPrint('[NotificationService] Load failed: $e');
     } finally {
@@ -95,8 +137,9 @@ class NotificationService extends ChangeNotifier {
   }
 
   Future<void> markAllAsRead() async {
-    _notifications =
-        _notifications.map((n) => n.copyWith(isRead: true)).toList();
+    _notifications = _notifications
+        .map((n) => n.copyWith(isRead: true))
+        .toList();
     await _saveToPrefs();
     notifyListeners();
   }
@@ -116,8 +159,9 @@ class NotificationService extends ChangeNotifier {
   Future<void> _saveToPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw =
-          jsonEncode(_notifications.map((n) => n.toLocalJson()).toList());
+      final raw = jsonEncode(
+        _notifications.map((n) => n.toLocalJson()).toList(),
+      );
       await prefs.setString(_localKey, raw);
     } catch (e) {
       debugPrint('[NotificationService] Save failed: $e');

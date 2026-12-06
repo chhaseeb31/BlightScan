@@ -2,7 +2,7 @@ import 'package:blightscan/core/services/auth_session_service.dart';
 import 'package:blightscan/features/community/data/services/community_service.dart';
 import 'package:blightscan/features/community/domain/models/community_post.dart';
 import 'package:blightscan/features/community/presentation/screens/community_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -13,21 +13,22 @@ class Feed extends CommunityService {
   Future<void> loadPosts() async {}
   @override
   List<CommunityPost> get posts => [
-        CommunityPost(
-            id: '1',
-            authorId: 'grower',
-            authorName: 'Ayesha Khan',
-            caption:
-                'My first tomatoes of the season! Keeping the leaves dry and giving each plant a little more space has made such a difference.',
-            imageUrls: [],
-            createdAt: DateTime(2026, 11, 20),
-            likeCount: 12)
-      ];
+    CommunityPost(
+      id: '1',
+      authorId: 'grower',
+      authorName: 'Ayesha Khan',
+      caption: 'My first tomatoes of the season! Keeping the leaves dry and giving each plant a little more space has made such a difference.',
+      imageUrls: [],
+      createdAt: DateTime(2026, 11, 20),
+      likeCount: 12,
+    ),
+  ];
 }
 
 void main() {
-  testWidgets('compact feed filters and search work without overflow',
-      (tester) async {
+  testWidgets('compact feed filters and search work without overflow', (
+    tester,
+  ) async {
     GoogleFonts.config.allowRuntimeFetching = false;
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -35,10 +36,15 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final auth = AuthSessionService();
     final feed = Feed(auth);
-    await tester.pumpWidget(MultiProvider(providers: [
-      ChangeNotifierProvider.value(value: auth),
-      ChangeNotifierProvider<CommunityService>.value(value: feed)
-    ], child: const MaterialApp(home: CommunityScreen())));
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: auth),
+          ChangeNotifierProvider<CommunityService>.value(value: feed),
+        ],
+        child: const MaterialApp(home: CommunityScreen()),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tester.enterText(find.byType(TextField), 'no matching post');

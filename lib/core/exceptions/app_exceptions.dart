@@ -2,7 +2,7 @@
 /// Centralized exception handling for production stability
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AppException implements Exception {
   final String message;
@@ -23,39 +23,31 @@ class AppException implements Exception {
 
 class NetworkException extends AppException {
   NetworkException({String? message})
-      : super(
-          message: message ?? 'Network error. Please check your connection.',
-          code: 'NETWORK_ERROR',
-        );
+    : super(
+        message: message ?? 'Network error. Please check your connection.',
+        code: 'NETWORK_ERROR',
+      );
 }
 
 class ValidationException extends AppException {
   ValidationException({required super.message})
-      : super(
-          code: 'VALIDATION_ERROR',
-        );
+    : super(code: 'VALIDATION_ERROR');
 }
 
 class AuthenticationException extends AppException {
   AuthenticationException({String? message})
-      : super(
-          message: message ?? 'Authentication failed. Please login again.',
-          code: 'AUTH_ERROR',
-        );
+    : super(
+        message: message ?? 'Authentication failed. Please login again.',
+        code: 'AUTH_ERROR',
+      );
 }
 
 class RepositoryException extends AppException {
-  RepositoryException({required super.message})
-      : super(
-          code: 'REPO_ERROR',
-        );
+  RepositoryException({required super.message}) : super(code: 'REPO_ERROR');
 }
 
 class MLException extends AppException {
-  MLException({required super.message})
-      : super(
-          code: 'ML_ERROR',
-        );
+  MLException({required super.message}) : super(code: 'ML_ERROR');
 }
 
 /// Global error handler

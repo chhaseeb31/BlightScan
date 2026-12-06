@@ -1,7 +1,13 @@
+import '../../../../core/widgets/app_feedback.dart';
+import '../../../../core/exceptions/app_exceptions.dart';
+
+import 'package:blightscan/core/localization/app_text.dart';
+
 import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -22,9 +28,9 @@ class ScanScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (context) => ScanController(
-        historyService: context.read<ScanHistoryService>(),
-      )..initializeCamera(),
+      create: (context) =>
+          ScanController(historyService: context.read<ScanHistoryService>())
+            ..openScanner(),
       child: const _ScanScreenContent(),
     );
   }
@@ -71,9 +77,24 @@ class _ScanScreenContentState extends State<_ScanScreenContent> {
     final controller = context.watch<ScanController>();
     final theme = Theme.of(context);
 
-    if (controller.initError != null) {
+    if (controller.initError != null && controller.capturedImage == null) {
       return _ErrorState(
-          error: controller.initError!, onRetry: controller.initializeCamera);
+        error: controller.initError!,
+        onRetry: controller.initializeCamera,
+        onGallery: () async {
+          try {
+            await controller.pickFromGallery();
+          } catch (_) {
+            if (context.mounted) {
+              showAppFeedback(
+                context,
+                'Could not open the selected photo.',
+                FeedbackKind.error,
+              );
+            }
+          }
+        },
+      );
     }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -89,6 +110,28 @@ class _ScanScreenContentState extends State<_ScanScreenContent> {
         backgroundColor: Colors.black,
         body: LayoutBuilder(
           builder: (context, constraints) {
+            if (controller.capturedImage != null &&
+                controller.currentState != ScanUIState.analyzing) {
+              return SafeArea(
+                child: Column(
+                  children: [
+                    _TopBar(controller: controller),
+                    Expanded(child: ScanCameraPreview(controller: controller)),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: constraints.maxHeight * 0.48,
+                      ),
+                      child: SingleChildScrollView(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: _buildBottomOverlay(context, controller),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }
             final mediaQuery = MediaQuery.of(context);
             final topInset = mediaQuery.padding.top;
             final bottomInset = mediaQuery.padding.bottom;
@@ -169,22 +212,18 @@ class _ScanScreenContentState extends State<_ScanScreenContent> {
         controller: controller,
         onStartAnalysis: () async {
           try {
-            final ok = await controller.prepareForAnalysis();
-            if (!ok || !context.mounted) return;
             final result = await controller.startAnalysis();
             if (result != null && context.mounted) {
-              final warning = controller.historyService.lastSaveError;
-              if (warning != null) {
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(SnackBar(content: Text(warning)));
-              }
               context.pushReplacement(AppRoutes.result, extra: result);
             }
-          } catch (e) {
+          } catch (error) {
+            if (kDebugMode) debugPrint('Scan failed: ${error.runtimeType}');
             if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(e.toString())),
-              );
+              showAppFeedback(context, switch (error) {
+                AppException() => error.message,
+                FormatException() => error.message,
+                _ => 'Scan interrupted. Open the photo again and retry.',
+              }, FeedbackKind.error);
             }
           }
         },
@@ -208,8 +247,10 @@ class _ScanScreenContentState extends State<_ScanScreenContent> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Scanning Tips',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const AppText(
+              'Scanning Tips',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 16),
             _guideTip(context, 'Place leaf inside the frame'),
             _guideTip(context, 'Ensure entire leaf is visible'),
@@ -219,7 +260,7 @@ class _ScanScreenContentState extends State<_ScanScreenContent> {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Got it'),
+                child: const AppText('Got it'),
               ),
             ),
           ],
@@ -233,10 +274,13 @@ class _ScanScreenContentState extends State<_ScanScreenContent> {
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
-          Icon(Icons.check_circle,
-              color: Theme.of(context).colorScheme.primary, size: 16),
+          Icon(
+            Icons.check_circle,
+            color: Theme.of(context).colorScheme.primary,
+            size: 16,
+          ),
           const SizedBox(width: 12),
-          Text(text),
+          Expanded(child: AppText(text)),
         ],
       ),
     );
@@ -253,10 +297,7 @@ class _TopBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       child: Row(
         children: [
-          _CircleAction(
-            icon: Icons.close_rounded,
-            onTap: () => context.pop(),
-          ),
+          _CircleAction(icon: Icons.close_rounded, onTap: () => context.pop()),
           const Spacer(),
           if (controller.currentState == ScanUIState.idle)
             _CircleAction(
@@ -296,7 +337,12 @@ class _ErrorState extends StatelessWidget {
   final String error;
   final VoidCallback onRetry;
 
-  const _ErrorState({required this.error, required this.onRetry});
+  final VoidCallback onGallery;
+  const _ErrorState({
+    required this.error,
+    required this.onRetry,
+    required this.onGallery,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -308,19 +354,29 @@ class _ErrorState extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.camera_alt_outlined,
-                  size: 64, color: AppColors.primary),
+              const Icon(
+                Icons.camera_alt_outlined,
+                size: 64,
+                color: AppColors.primary,
+              ),
               const SizedBox(height: 20),
-              Text('Camera Error',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: Colors.white,
-                      )),
+              AppText(
+                'Camera Error',
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(color: Colors.white),
+              ),
               const SizedBox(height: 12),
-              Text(error,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white70)),
+              AppText(
+                error,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white70),
+              ),
               const SizedBox(height: 32),
-              ElevatedButton(onPressed: onRetry, child: const Text('Retry')),
+              ElevatedButton(onPressed: onRetry, child: const AppText('Retry')),
+              ElevatedButton(
+                onPressed: onGallery,
+                child: const AppText('Gallery'),
+              ),
             ],
           ),
         ),

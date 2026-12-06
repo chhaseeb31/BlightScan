@@ -1,11 +1,14 @@
+import 'package:blightscan/core/localization/app_text.dart';
+
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:blightscan/core/constants/app_colors.dart';
 import 'package:blightscan/core/constants/app_text_styles.dart';
 import 'package:blightscan/core/widgets/gs_button.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
+
 import '../../../../core/utils/app_routes.dart';
 
 // Data model
@@ -38,25 +41,22 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   late AnimationController _scaleController;
   late Animation<double> _scaleAnimation;
 
-  final List<_OnboardingData> _pages = const [
-    _OnboardingData(
+  final List<_OnboardingData> _pages = [
+    const _OnboardingData(
       title: 'Welcome to BlightScan',
-      description:
-          'Focused AI support for detecting Tomato Late Blight from tomato leaf images.',
+      description: 'Focused AI support for detecting Tomato Late Blight from tomato leaf images.',
       imagePath: 'assets/images/onboarding/home.jpeg',
       icon: Icons.eco_rounded,
     ),
-    _OnboardingData(
+    const _OnboardingData(
       title: 'Diagnose Plant Issues\nIn Seconds',
-      description:
-          'Capture or upload a clear tomato leaf image and get a Healthy or Late Blight result with confidence.',
+      description: 'Capture or upload a clear tomato leaf image and get a Healthy or Late Blight result with confidence.',
       imagePath: 'assets/images/onboarding/diagnose.jpeg',
       icon: Icons.camera_alt_rounded,
     ),
-    _OnboardingData(
+    const _OnboardingData(
       title: 'Treatment & Prevention',
-      description:
-          'View symptoms, treatment guidance, prevention tips, and saved scan history after each diagnosis.',
+      description: 'View symptoms, treatment guidance, prevention tips, and saved scan history after each diagnosis.',
       imagePath: 'assets/images/onboarding/diagnose.jpeg',
       icon: Icons.medical_services_outlined,
     ),
@@ -73,12 +73,14 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       duration: const Duration(milliseconds: 600),
       vsync: this,
     );
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _fadeController, curve: Curves.easeIn),
-    );
-    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
-      CurvedAnimation(parent: _scaleController, curve: Curves.easeOut),
-    );
+    _fadeAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _fadeController, curve: Curves.easeIn));
+    _scaleAnimation = Tween<double>(
+      begin: 0.8,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _scaleController, curve: Curves.easeOut));
     _fadeController.forward();
     _scaleController.forward();
   }
@@ -264,10 +266,7 @@ class _PhoneMockup extends StatelessWidget {
                   top: -_visibleTop * assetScale,
                   width: canvasWidth,
                   height: canvasHeight,
-                  child: Image.asset(
-                    _mockupPath,
-                    fit: BoxFit.contain,
-                  ),
+                  child: Image.asset(_mockupPath, fit: BoxFit.contain),
                 ),
               ],
             ),
@@ -305,9 +304,7 @@ class _CurvedBottomSheet extends StatelessWidget {
     return SizedBox(
       height: height,
       child: CustomPaint(
-        painter: _CurvedSheetPainter(
-          curveDepth: curveDepth,
-        ),
+        painter: _CurvedSheetPainter(curveDepth: curveDepth),
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             24,
@@ -322,18 +319,17 @@ class _CurvedBottomSheet extends StatelessWidget {
                   physics: const ClampingScrollPhysics(),
                   child: Column(
                     children: [
-                      Text(
+                      AppText(
                         data.title,
                         textAlign: TextAlign.center,
-                        style: AppTextStyles.displayMedium,
+                        style: AppTypography(context).displayMedium,
                       ),
                       const SizedBox(height: 12),
-                      Text(
+                      AppText(
                         data.description,
                         textAlign: TextAlign.center,
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
+                        style: AppTypography(context).bodyMedium
+                            .copyWith(color: AppPalette(context).textSecondary),
                       ),
                       const SizedBox(height: 24),
                       SmoothPageIndicator(
@@ -356,23 +352,17 @@ class _CurvedBottomSheet extends StatelessWidget {
                     Expanded(
                       child: OutlinedButton(
                         onPressed: onSkip,
-                        child: const Text('Skip'),
+                        child: const AppText('Skip'),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: GSButton(
-                        label: 'Continue',
-                        onPressed: onNext,
-                      ),
+                      child: GSButton(label: 'Continue', onPressed: onNext),
                     ),
                   ],
                 )
               else
-                GSButton(
-                  label: 'Get Started',
-                  onPressed: onNext,
-                ),
+                GSButton(label: 'Get Started', onPressed: onNext),
             ],
           ),
         ),

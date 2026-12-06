@@ -47,17 +47,14 @@ class AuthUser {
     return AuthUser(
       uid: _readString(data, ['localId', 'user_id'], fallback: fallbackUid),
       email: _readString(data, ['email'], fallback: fallbackEmail),
-      displayName: _readString(
-        data,
-        ['displayName'],
-        fallback: fallbackName ?? '',
-      ),
+      displayName: _readString(data, [
+        'displayName',
+      ], fallback: fallbackName ?? ''),
       idToken: _readString(data, ['idToken', 'id_token', 'access_token']),
-      refreshToken: _readString(
-        data,
-        ['refreshToken', 'refresh_token'],
-        fallback: fallbackRefreshToken,
-      ),
+      refreshToken: _readString(data, [
+        'refreshToken',
+        'refresh_token',
+      ], fallback: fallbackRefreshToken),
     );
   }
 
@@ -93,37 +90,31 @@ class AuthException implements Exception {
 
 class FirebaseIdentityService {
   FirebaseIdentityService({http.Client? client})
-      : _client = client ?? http.Client();
+    : _client = client ?? http.Client();
 
   final http.Client _client;
 
   String get _apiKey => DefaultFirebaseOptions.currentPlatform.apiKey;
 
   Uri _identityUri(String method) => Uri.https(
-        'identitytoolkit.googleapis.com',
-        '/v1/$method',
-        {'key': _apiKey},
-      );
+    'identitytoolkit.googleapis.com',
+    '/v1/$method',
+    {'key': _apiKey},
+  );
 
-  Uri get _refreshUri => Uri.https(
-        'securetoken.googleapis.com',
-        '/v1/token',
-        {'key': _apiKey},
-      );
+  Uri get _refreshUri =>
+      Uri.https('securetoken.googleapis.com', '/v1/token', {'key': _apiKey});
 
   Future<AuthUser> signIn({
     required String email,
     required String password,
   }) async {
     debugPrint('[AUTH_TRACE] requesting fresh Firebase ID token');
-    final data = await _postJson(
-      _identityUri('accounts:signInWithPassword'),
-      {
-        'email': email.trim(),
-        'password': password,
-        'returnSecureToken': true,
-      },
-    );
+    final data = await _postJson(_identityUri('accounts:signInWithPassword'), {
+      'email': email.trim(),
+      'password': password,
+      'returnSecureToken': true,
+    });
     return _validatedUser(AuthUser.fromIdentityResponse(data), 'sign-in');
   }
 
@@ -134,14 +125,11 @@ class FirebaseIdentityService {
   }) async {
     debugPrint('[AUTH_TRACE] signup started');
     debugPrint('[AUTH_TRACE] requesting fresh Firebase ID token');
-    final data = await _postJson(
-      _identityUri('accounts:signUp'),
-      {
-        'email': email.trim(),
-        'password': password,
-        'returnSecureToken': true,
-      },
-    );
+    final data = await _postJson(_identityUri('accounts:signUp'), {
+      'email': email.trim(),
+      'password': password,
+      'returnSecureToken': true,
+    });
     debugPrint('[AUTH_TRACE] Firebase Identity Toolkit signup completed');
 
     final createdUser = await _validatedUser(
@@ -163,14 +151,11 @@ class FirebaseIdentityService {
     required AuthUser user,
     required String displayName,
   }) async {
-    final data = await _postJson(
-      _identityUri('accounts:update'),
-      {
-        'idToken': user.idToken,
-        'displayName': displayName.trim(),
-        'returnSecureToken': true,
-      },
-    );
+    final data = await _postJson(_identityUri('accounts:update'), {
+      'idToken': user.idToken,
+      'displayName': displayName.trim(),
+      'returnSecureToken': true,
+    });
 
     return _validatedUser(
       AuthUser.fromIdentityResponse(
@@ -190,16 +175,13 @@ class FirebaseIdentityService {
     String? fallbackName,
     String? fallbackEmail,
   }) async {
-    final response = await _client.post(
-      _refreshUri,
-      headers: const {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: {
-        'grant_type': 'refresh_token',
-        'refresh_token': refreshToken,
-      },
-    ).timeout(const Duration(seconds: 20));
+    final response = await _client
+        .post(
+          _refreshUri,
+          headers: const {'Content-Type': 'application/x-www-form-urlencoded'},
+          body: {'grant_type': 'refresh_token', 'refresh_token': refreshToken},
+        )
+        .timeout(const Duration(seconds: 20));
 
     final data = _decodeResponse(response);
     return _validatedUser(
@@ -215,27 +197,21 @@ class FirebaseIdentityService {
   }
 
   Future<void> sendPasswordResetEmail(String email) async {
-    await _postJson(
-      _identityUri('accounts:sendOobCode'),
-      {
-        'requestType': 'PASSWORD_RESET',
-        'email': email.trim(),
-      },
-    );
+    await _postJson(_identityUri('accounts:sendOobCode'), {
+      'requestType': 'PASSWORD_RESET',
+      'email': email.trim(),
+    });
   }
 
   Future<AuthUser> updatePassword({
     required AuthUser user,
     required String newPassword,
   }) async {
-    final data = await _postJson(
-      _identityUri('accounts:update'),
-      {
-        'idToken': user.idToken,
-        'password': newPassword,
-        'returnSecureToken': true,
-      },
-    );
+    final data = await _postJson(_identityUri('accounts:update'), {
+      'idToken': user.idToken,
+      'password': newPassword,
+      'returnSecureToken': true,
+    });
 
     return _validatedUser(
       AuthUser.fromIdentityResponse(
@@ -271,7 +247,8 @@ class FirebaseIdentityService {
     debugPrint('[AUTH_TRACE] $operation auth response UID available = $hasUid');
     debugPrint('[AUTH_TRACE] $operation ID token acquired = $hasIdToken');
     debugPrint(
-        '[AUTH_TRACE] $operation ID token length = ${user.idToken.length}');
+      '[AUTH_TRACE] $operation ID token length = ${user.idToken.length}',
+    );
 
     if (!hasIdToken) {
       throw AuthException(
@@ -285,16 +262,16 @@ class FirebaseIdentityService {
   }
 
   Future<AuthUser> _refreshIdToken(AuthUser user, String operation) async {
-    final response = await _client.post(
-      _refreshUri,
-      headers: const {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: {
-        'grant_type': 'refresh_token',
-        'refresh_token': user.refreshToken,
-      },
-    ).timeout(const Duration(seconds: 20));
+    final response = await _client
+        .post(
+          _refreshUri,
+          headers: const {'Content-Type': 'application/x-www-form-urlencoded'},
+          body: {
+            'grant_type': 'refresh_token',
+            'refresh_token': user.refreshToken,
+          },
+        )
+        .timeout(const Duration(seconds: 20));
     final data = _decodeResponse(response);
     final refreshedUser = AuthUser.fromIdentityResponse(
       data,

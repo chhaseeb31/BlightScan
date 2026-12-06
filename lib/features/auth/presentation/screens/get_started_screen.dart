@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:blightscan/core/localization/app_text.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -13,30 +15,29 @@ class GetStartedScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppPalette(context).background,
       body: SafeArea(
         child: Padding(
-          padding:
-              const EdgeInsets.symmetric(horizontal: AppSpacing.pageHorizontal),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.pageHorizontal,
+          ),
           child: Column(
             children: [
               const Spacer(),
               // Logo/Illustration
-              const Center(
-                child: GSLogo(size: 120),
-              ),
+              const Center(child: GSLogo(size: 120)),
               const SizedBox(height: 40),
-              Text(
+              AppText(
                 'Detect Tomato Late Blight Early',
                 textAlign: TextAlign.center,
-                style: AppTextStyles.headlineLarge,
+                style: AppTypography(context).headlineLarge,
               ),
               const SizedBox(height: 16),
-              Text(
+              AppText(
                 'Scan tomato leaf images, view confidence-based results, and get practical treatment and prevention guidance.',
                 textAlign: TextAlign.center,
-                style: AppTextStyles.bodyMedium
-                    .copyWith(color: AppColors.textSecondary),
+                style: AppTypography(context).bodyMedium
+                    .copyWith(color: AppPalette(context).textSecondary),
               ),
               const Spacer(),
               GSButton(
@@ -49,7 +50,11 @@ class GetStartedScreen extends StatelessWidget {
                 isPrimary: false,
                 onPressed: () => context.push(AppRoutes.login),
               ),
-              const SizedBox(height: 32),
+              TextButton(
+                onPressed: () => context.go(AppRoutes.main),
+                child: const AppText('Continue as guest'),
+              ),
+              const SizedBox(height: 16),
             ],
           ),
         ),

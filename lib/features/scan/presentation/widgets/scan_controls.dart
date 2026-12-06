@@ -1,5 +1,8 @@
-import 'package:flutter/material.dart';
+import '../../../../core/widgets/app_feedback.dart';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../providers/scan_controller.dart';
 
@@ -22,10 +25,34 @@ class ScanControls extends StatelessWidget {
         children: [
           _ActionButton(
             icon: Icons.photo_library_outlined,
-            onTap: controller.pickFromGallery,
+            onTap: () async {
+              try {
+                await controller.pickFromGallery();
+              } catch (_) {
+                if (context.mounted) {
+                  showAppFeedback(
+                    context,
+                    'Could not open the selected photo.',
+                    FeedbackKind.error,
+                  );
+                }
+              }
+            },
           ),
           _CaptureButton(
-            onTap: controller.takePicture,
+            onTap: () async {
+              try {
+                await controller.takePicture();
+              } catch (_) {
+                if (context.mounted) {
+                  showAppFeedback(
+                    context,
+                    'Camera unavailable. Check camera permission or select a photo.',
+                    FeedbackKind.warning,
+                  );
+                }
+              }
+            },
             isBusy: controller.isBusy,
           ),
           _ActionButton(
@@ -82,7 +109,9 @@ class _CaptureButtonState extends State<_CaptureButton>
   void initState() {
     super.initState();
     _controller = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 200));
+      vsync: this,
+      duration: const Duration(milliseconds: 200),
+    );
   }
 
   @override

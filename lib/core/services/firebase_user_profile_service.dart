@@ -31,7 +31,7 @@ class FirestoreRestException extends ProfileProvisioningException {
 /// This app uses Firebase Identity Toolkit and Firestore REST APIs directly.
 class FirebaseUserProfileService {
   FirebaseUserProfileService({http.Client? client})
-      : _client = client ?? http.Client();
+    : _client = client ?? http.Client();
 
   final http.Client _client;
 
@@ -66,10 +66,7 @@ class FirebaseUserProfileService {
 
     try {
       final check = await _client
-          .get(
-            documentUri,
-            headers: _headers(idToken),
-          )
+          .get(documentUri, headers: _headers(idToken))
           .timeout(const Duration(seconds: 15));
 
       if (check.statusCode != 200 && check.statusCode != 404) {
@@ -79,7 +76,7 @@ class FirebaseUserProfileService {
       final isNewDocument = check.statusCode == 404;
       final fields = <String, dynamic>{
         'uid': {'stringValue': uid},
-        'name': {'stringValue': user.displayName},
+        if (isNewDocument) 'name': {'stringValue': user.displayName},
         'email': {'stringValue': user.email},
         'primaryCrop': {'stringValue': 'Tomato'},
         'projectScope': {'stringValue': 'Tomato Late Blight Detection'},
@@ -92,9 +89,7 @@ class FirebaseUserProfileService {
       final response = await _client
           .patch(
             documentUri.replace(
-              queryParameters: {
-                'updateMask.fieldPaths': fields.keys.toList(),
-              },
+              queryParameters: {'updateMask.fieldPaths': fields.keys.toList()},
             ),
             headers: _headers(idToken),
             body: jsonEncode({'fields': fields}),
@@ -143,16 +138,19 @@ class FirebaseUserProfileService {
     }
   }
 
-  Uri _photoUri(String uid) => Uri.https('firestore.googleapis.com',
-      '/v1/projects/${AppConfig.firebaseProjectId}/databases/(default)/documents/users/$uid');
+  Uri _photoUri(String uid) => Uri.https(
+    'firestore.googleapis.com',
+    '/v1/projects/${AppConfig.firebaseProjectId}/databases/(default)/documents/users/$uid',
+  );
 
   Future<String?> fetchPhotoUrl(AuthUser user) async {
     final response = await _client
         .get(_photoUri(user.uid), headers: _headers(user.idToken))
         .timeout(const Duration(seconds: 15));
     if (response.statusCode == 404) return null;
-    if (response.statusCode != 200)
+    if (response.statusCode != 200) {
       throw _firestoreError('Profile read failed', response);
+    }
     return jsonDecode(response.body)['fields']?['photoUrl']?['stringValue']
         as String?;
   }
@@ -165,8 +163,8 @@ class FirebaseUserProfileService {
           headers: _headers(user.idToken),
           body: jsonEncode({
             'fields': {
-              'photoUrl': {'stringValue': url}
-            }
+              'photoUrl': {'stringValue': url},
+            },
           }),
         )
         .timeout(const Duration(seconds: 15));
@@ -182,10 +180,51 @@ class FirebaseUserProfileService {
     }
   }
 
+  Future<Map<String, String>> fetchDetails(AuthUser user) async {
+    final response = await _client
+        .get(_photoUri(user.uid), headers: _headers(user.idToken))
+        .timeout(const Duration(seconds: 15));
+    if (response.statusCode != 200) {
+      throw _firestoreError('Profile read failed', response);
+    }
+    final fields =
+        jsonDecode(response.body)['fields'] as Map<String, dynamic>? ?? {};
+    return {
+      for (final key in ['name', 'phone', 'farmLocation', 'photoUrl'])
+        key: fields[key]?['stringValue'] as String? ?? '',
+    };
+  }
+
+  Future<void> saveDetails(
+    AuthUser user, {
+    required String name,
+    required String phone,
+    required String farmLocation,
+  }) async {
+    final fields = {
+      'name': {'stringValue': name.trim()},
+      'phone': {'stringValue': phone.trim()},
+      'farmLocation': {'stringValue': farmLocation.trim()},
+      'primaryCrop': {'stringValue': 'Tomato'},
+    };
+    final response = await _client
+        .patch(
+          _photoUri(user.uid).replace(
+            queryParameters: {'updateMask.fieldPaths': fields.keys.toList()},
+          ),
+          headers: _headers(user.idToken),
+          body: jsonEncode({'fields': fields}),
+        )
+        .timeout(const Duration(seconds: 15));
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw _firestoreError('Profile save failed', response);
+    }
+  }
+
   Map<String, String> _headers(String token) => {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      };
+    'Authorization': 'Bearer $token',
+    'Content-Type': 'application/json',
+  };
 
   FirestoreRestException _firestoreError(
     String operation,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AppColors {
   AppColors._();
@@ -155,4 +155,35 @@ class AdaptiveColors {
         ? AppColors.darkBottomNavInactive
         : AppColors.bottomNavInactive;
   }
+}
+
+class AppPalette {
+  AppPalette(this.context);
+  final BuildContext context;
+  bool get dark => Theme.of(context).brightness == Brightness.dark;
+  Color get background =>
+      dark ? AppColors.darkBackground : AppColors.background;
+  Color get backgroundSecondary =>
+      dark ? AppColors.darkBackgroundSecondary : AppColors.backgroundSecondary;
+  Color get surface => dark ? AppColors.darkSurface : AppColors.surface;
+  Color get surfaceVariant =>
+      dark ? AppColors.darkSurfaceVariant : AppColors.surfaceVariant;
+  Color get textPrimary =>
+      dark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+  Color get textSecondary =>
+      dark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+  Color get textTertiary =>
+      dark ? const Color(0xFFA6B5AD) : AppColors.textTertiary;
+  Color get textHint => dark ? const Color(0xFFA6B5AD) : AppColors.textHint;
+  Color get border => dark ? AppColors.darkBorder : AppColors.border;
+  Color get iconDefault =>
+      dark ? AppColors.darkTextSecondary : AppColors.iconDefault;
+  Color get bottomNavBackground =>
+      dark ? AppColors.darkBottomNavBackground : AppColors.bottomNavBackground;
+  Color get bottomNavInactive =>
+      dark ? AppColors.darkBottomNavInactive : AppColors.bottomNavInactive;
+  Color get primarySurface =>
+      dark ? const Color(0xFF173C2E) : AppColors.primarySurface;
+  Color get primaryDark =>
+      dark ? AppColors.primaryLight : AppColors.primaryDark;
 }

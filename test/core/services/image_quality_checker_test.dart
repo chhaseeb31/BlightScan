@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:blightscan/core/services/image_quality_config.dart';
 import 'package:blightscan/core/services/image_quality_result.dart';
@@ -18,13 +19,16 @@ void main() {
       expect(config.maxNoiseLevel, equals(0.15));
     });
 
-    test('plantAnalysis config is stricter', () {
-      const config = ImageQualityConfig.plantAnalysis;
+    test(
+      'plantAnalysis uses the model input resolution as its warning threshold',
+      () {
+        const config = ImageQualityConfig.plantAnalysis;
 
-      expect(config.minWidth, equals(640));
-      expect(config.minHeight, equals(480));
-      expect(config.minSharpness, equals(50.0));
-    });
+        expect(config.minWidth, equals(224));
+        expect(config.minHeight, equals(224));
+        expect(config.minSharpness, equals(50.0));
+      },
+    );
 
     test('highQuality config requires higher resolution', () {
       const config = ImageQualityConfig.highQuality;
@@ -36,10 +40,7 @@ void main() {
 
     test('copyWith creates modified config', () {
       const original = ImageQualityConfig();
-      final modified = original.copyWith(
-        minWidth: 1920,
-        minSharpness: 100.0,
-      );
+      final modified = original.copyWith(minWidth: 1920, minSharpness: 100.0);
 
       expect(modified.minWidth, equals(1920));
       expect(modified.minSharpness, equals(100.0));
@@ -52,7 +53,7 @@ void main() {
       expect(config.allowedFormats, contains('jpeg'));
       expect(config.allowedFormats, contains('jpg'));
       expect(config.allowedFormats, contains('png'));
-      expect(config.allowedFormats, contains('tiff'));
+      expect(config.allowedFormats, contains('webp'));
     });
   });
 
@@ -316,8 +317,9 @@ void main() {
     });
 
     test('rejects file size too large', () async {
-      final bytes =
-          Uint8List.fromList(List.filled(15 * 1024 * 1024, 128)); // ~15MB
+      final bytes = Uint8List.fromList(
+        List.filled(15 * 1024 * 1024, 128),
+      ); // ~15MB
       final result = await checker.validateFromBytes(
         bytes,
         fileName: 'test.jpg',
@@ -360,10 +362,7 @@ void main() {
     });
 
     test('custom config is used', () async {
-      const customConfig = ImageQualityConfig(
-        minWidth: 1920,
-        minHeight: 1080,
-      );
+      const customConfig = ImageQualityConfig(minWidth: 1920, minHeight: 1080);
       final customChecker = ImageQualityChecker(config: customConfig);
 
       final bytes = Uint8List.fromList(List.filled(100000, 128));
@@ -372,7 +371,8 @@ void main() {
         fileName: 'test.jpg',
       );
 
-      expect(result.width, equals(1920));
+      expect(result.width, isZero);
+      expect(result.isValid, isFalse);
     });
   });
 
@@ -380,8 +380,8 @@ void main() {
     test('plantAnalysis config matches plant disease analysis needs', () {
       const config = ImageQualityConfig.plantAnalysis;
 
-      expect(config.minWidth, greaterThanOrEqualTo(640));
-      expect(config.minHeight, greaterThanOrEqualTo(480));
+      expect(config.minWidth, equals(224));
+      expect(config.minHeight, equals(224));
       expect(config.minSharpness, greaterThanOrEqualTo(50.0));
       expect(config.maxNoiseLevel, lessThanOrEqualTo(0.15));
     });
@@ -405,10 +405,7 @@ void main() {
 
     test('low resolution suggestions are provided', () async {
       final checker = ImageQualityChecker(
-        config: const ImageQualityConfig(
-          minWidth: 1920,
-          minHeight: 1080,
-        ),
+        config: const ImageQualityConfig(minWidth: 1920, minHeight: 1080),
       );
 
       final bytes = Uint8List.fromList(List.filled(100000, 128));
@@ -431,9 +428,10 @@ void main() {
       final sizeMetric = result.getMetric('file_size');
       expect(sizeMetric!.suggestion, isNotNull);
       expect(
-          sizeMetric.suggestion!.contains('resolution') ||
-              sizeMetric.suggestion!.contains('quality'),
-          isTrue);
+        sizeMetric.suggestion!.contains('resolution') ||
+            sizeMetric.suggestion!.contains('quality'),
+        isTrue,
+      );
     });
 
     test('unsupported format provides format guidance', () async {

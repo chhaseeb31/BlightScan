@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:blightscan/core/localization/app_text.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
 import '../constants/app_text_styles.dart';
@@ -29,7 +31,7 @@ class ErrorStateWidget extends StatelessWidget {
     return PopScope(
       canPop: showBack,
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppPalette(context).background,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.pageHorizontal),
@@ -44,24 +46,19 @@ class ErrorStateWidget extends StatelessWidget {
                     color: AppColors.error.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
-                    icon,
-                    size: 50,
-                    color: AppColors.error,
-                  ),
+                  child: Icon(icon, size: 50, color: AppColors.error),
                 ),
                 const SizedBox(height: AppSpacing.xxl),
-                Text(
+                AppText(
                   title,
-                  style: AppTextStyles.headlineMedium,
+                  style: AppTypography(context).headlineMedium,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Text(
+                AppText(
                   message,
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTypography(context).bodyMedium
+                      .copyWith(color: AppPalette(context).textSecondary),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpacing.xxxl),
@@ -81,7 +78,7 @@ class ErrorStateWidget extends StatelessWidget {
                           borderRadius: BorderRadius.circular(25),
                         ),
                       ),
-                      child: Text(retryLabel!),
+                      child: AppText(retryLabel!),
                     ),
                   ),
                 const Spacer(),
@@ -104,7 +101,10 @@ class NetworkErrorWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return ErrorStateWidget(
       title: 'No Internet Connection',
-      message: 'Please check your internet connection and try again.',
+      message: tr(
+        context,
+        'Please check your internet connection and try again.',
+      ),
       icon: Icons.wifi_off_rounded,
       onRetry: onRetry,
     );
@@ -139,7 +139,7 @@ class UnknownErrorWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return ErrorStateWidget(
       title: 'Unexpected Error',
-      message: 'Something unexpected happened. Please try again.',
+      message: tr(context, 'Something unexpected happened. Please try again.'),
       icon: Icons.error_outline_rounded,
       onRetry: onRetry,
     );

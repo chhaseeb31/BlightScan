@@ -3,7 +3,10 @@
 library;
 
 import 'package:flutter/foundation.dart';
+
 import '../services/ml_disease_detection_service.dart';
+import '../services/image_quality_classifier.dart';
+import '../services/image_quality_config.dart';
 import '../config/app_config.dart';
 
 class PlantDiseaseRepository {
@@ -26,24 +29,52 @@ class PlantDiseaseRepository {
     return _initialized;
   }
 
-  /// Analyze a tomato leaf image for Late Blight
-  Future<DiseaseAnalysisResult> analyzeImage(Uint8List imageBytes) async {
-    // Compressed-image byte heuristics are not a trained diagnosis model.
-    // Fail explicitly until real inference and its class mapping are installed.
+  /// Analyze a tomato leaf image for Late Blight.
+  /// A supplied acceptedQuality is valid only for the same immutable-in-use
+  /// byte snapshot already checked by ScanController.
+  Future<DiseaseAnalysisResult> analyzeImage(
+    Uint8List imageBytes, {
+    ImageQualityClassification? acceptedQuality,
+  }) async {
+    // Do not silently use the old compressed-byte heuristic if the real model is disabled.
     if (AppConfig.usesFallbackModel) {
       return DiseaseAnalysisResult.failure(
         'Disease detection is not available yet: the trained model has not been installed. No diagnosis was made.',
       );
     }
-    try {
-      if (!_initialized) {
-        await initialize();
+    final quality =
+        acceptedQuality ??
+        await ImageQualityClassifier(config: ImageQualityConfig.plantAnalysis)
+            .classify(imageBytes, fileName: 'photo');
+    if (!quality.isAcceptable) {
+      return DiseaseAnalysisResult.failure(
+        quality.suggestions.isEmpty
+            ? 'Invalid image. Please try another.'
+            : quality.suggestions.first,
+      );
+    }
+    if (!_initialized) {
+      try {
+        _initialized = await initialize();
+        if (!_initialized) {
+          return DiseaseAnalysisResult.failure(
+            'Offline AI model could not be loaded.',
+          );
+        }
+      } catch (e) {
+        if (kDebugMode) debugPrint('Model load failed: ${e.runtimeType}');
+        return DiseaseAnalysisResult.failure(
+          'The offline model could not start. Reopen BlightScan and retry.',
+        );
       }
+    }
 
+    try {
       // Validate image
       if (!ImagePreprocessor.isValidImage(imageBytes)) {
         return DiseaseAnalysisResult.failure(
-            'Invalid image. Please try another.');
+          'Invalid image. Please try another.',
+        );
       }
 
       // Get prediction
@@ -56,10 +87,13 @@ class PlantDiseaseRepository {
         prediction: prediction,
         details: details,
       );
+    } on FormatException catch (e) {
+      return DiseaseAnalysisResult.failure(e.message);
     } catch (e) {
-      debugPrint('[Repository] Analysis error: $e');
+      if (kDebugMode) debugPrint('Prediction failed: ${e.runtimeType}');
       return DiseaseAnalysisResult.failure(
-          'Analysis failed. Please try again.');
+        'The offline model could not finish this scan. Retry analysis.',
+      );
     }
   }
 
@@ -71,6 +105,7 @@ class PlantDiseaseRepository {
 
   Future<void> dispose() async {
     await _mlService.dispose();
+    _initialized = false;
   }
 }
 
@@ -100,9 +135,6 @@ class DiseaseAnalysisResult {
   }
 
   factory DiseaseAnalysisResult.failure(String message) {
-    return DiseaseAnalysisResult(
-      success: false,
-      errorMessage: message,
-    );
+    return DiseaseAnalysisResult(success: false, errorMessage: message);
   }
 }

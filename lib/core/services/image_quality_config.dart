@@ -33,11 +33,11 @@ class ImageQualityConfig {
     this.minBrightness = 20.0,
     this.maxNoiseLevel = 0.15,
     this.maxCompressionArtifactLevel = 0.1,
-    this.allowedFormats = const {'jpeg', 'jpg', 'png', 'tiff', 'tif'},
+    this.allowedFormats = const {'jpeg', 'jpg', 'png', 'webp'},
     this.maxProcessingTime = const Duration(seconds: 2),
-    this.enableSharpnessCheck = true,
-    this.enableNoiseCheck = true,
-    this.enableCompressionCheck = true,
+    this.enableSharpnessCheck = false,
+    this.enableNoiseCheck = false,
+    this.enableCompressionCheck = false,
     this.enableBrightnessCheck = true,
   });
 
@@ -87,8 +87,8 @@ class ImageQualityConfig {
   }
 
   static const ImageQualityConfig plantAnalysis = ImageQualityConfig(
-    minWidth: 640,
-    minHeight: 480,
+    minWidth: 224,
+    minHeight: 224,
     minFileSizeKB: 50,
     maxFileSizeMB: 10,
     minColorDepth: 24,

@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:blightscan/core/localization/app_text.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -10,10 +12,7 @@ import '../../../../core/widgets/gs_otp_input.dart';
 class OtpScreen extends StatefulWidget {
   final String flow;
 
-  const OtpScreen({
-    super.key,
-    this.flow = 'signup',
-  });
+  const OtpScreen({super.key, this.flow = 'signup'});
 
   @override
   State<OtpScreen> createState() => _OtpScreenState();
@@ -101,7 +100,7 @@ class _OtpScreenState extends State<OtpScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppPalette(context).background,
       appBar: const GSAppBar(title: '', showBack: true),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -113,19 +112,18 @@ class _OtpScreenState extends State<OtpScreen> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const SizedBox(height: AppSpacing.xxxl),
-              Text(
+              AppText(
                 'Enter OTP Code 🔐',
-                style: AppTextStyles.displayMedium,
+                style: AppTypography(context).displayMedium,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppSpacing.lg),
-              Text(
+              AppText(
                 widget.flow == 'reset_password'
                     ? 'Please enter the one-time verification code sent to your email to reset your password.'
                     : 'Please check your email inbox for a message from BlightScan. Enter the one-time verification code below.',
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTypography(context).bodyMedium
+                    .copyWith(color: AppPalette(context).textSecondary),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppSpacing.xxxl),
@@ -143,27 +141,26 @@ class _OtpScreenState extends State<OtpScreen> {
               ),
               if (_errorMessage != null) ...[
                 const SizedBox(height: AppSpacing.md),
-                Text(
+                AppText(
                   _errorMessage!,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: Colors.red,
-                  ),
+                  style: AppTypography(context).bodySmall
+                      .copyWith(color: Colors.red),
                   textAlign: TextAlign.center,
                 ),
               ],
               const SizedBox(height: AppSpacing.xxxl),
               if (!_canResend)
-                Text(
+                AppText(
                   'You can resend the code in $_secondsRemaining seconds',
-                  style: AppTextStyles.bodySmall,
+                  style: AppTypography(context).bodySmall,
                   textAlign: TextAlign.center,
                 )
               else
                 GestureDetector(
                   onTap: _resendCode,
-                  child: Text(
+                  child: AppText(
                     'Resend code',
-                    style: AppTextStyles.bodySmall.copyWith(
+                    style: AppTypography(context).bodySmall.copyWith(
                       color: AppColors.primary,
                       fontWeight: FontWeight.w600,
                     ),

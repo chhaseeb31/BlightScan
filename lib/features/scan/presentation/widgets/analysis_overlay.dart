@@ -1,5 +1,9 @@
+import 'package:blightscan/core/localization/app_text.dart';
+
 import 'dart:ui';
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../core/constants/app_text_styles.dart';
 import '../providers/scan_controller.dart';
 
@@ -39,8 +43,6 @@ class _AnalysisOverlayState extends State<AnalysisOverlay>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final percent =
-        (widget.controller.analysisProgress * 100).toInt().clamp(0, 100);
 
     return Center(
       child: Padding(
@@ -57,8 +59,9 @@ class _AnalysisOverlayState extends State<AnalysisOverlay>
                   color: theme.colorScheme.surface.withValues(alpha: 0.78),
                   borderRadius: BorderRadius.circular(28),
                   border: Border.all(
-                    color: theme.colorScheme.outlineVariant
-                        .withValues(alpha: 0.24),
+                    color: theme.colorScheme.outlineVariant.withValues(
+                      alpha: 0.24,
+                    ),
                   ),
                 ),
                 child: Column(
@@ -73,11 +76,15 @@ class _AnalysisOverlayState extends State<AnalysisOverlay>
                           height: 74,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: theme.colorScheme.primary
-                                .withValues(alpha: 0.16),
+                            color: theme.colorScheme.primary.withValues(
+                              alpha: 0.16,
+                            ),
                           ),
-                          child: Icon(Icons.auto_awesome_rounded,
-                              size: 34, color: theme.colorScheme.primary),
+                          child: Icon(
+                            Icons.auto_awesome_rounded,
+                            size: 34,
+                            color: theme.colorScheme.primary,
+                          ),
                         ),
                       ),
                     ),
@@ -89,25 +96,19 @@ class _AnalysisOverlayState extends State<AnalysisOverlay>
                           width: 150,
                           height: 150,
                           child: CircularProgressIndicator(
-                            value: widget.controller.analysisProgress,
                             strokeWidth: 5,
                             backgroundColor: theme.colorScheme.onSurface
                                 .withValues(alpha: 0.1),
                             valueColor: AlwaysStoppedAnimation<Color>(
-                                theme.colorScheme.primary),
+                              theme.colorScheme.primary,
+                            ),
                           ),
                         ),
                         Column(
                           children: [
-                            Text(
-                              '$percent%',
-                              style: AppTextStyles.displayMedium.copyWith(
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            Text(
+                            AppText(
                               'AI CORE',
-                              style: AppTextStyles.labelSmall.copyWith(
+                              style: AppTypography(context).labelSmall.copyWith(
                                 color: theme.colorScheme.primary,
                                 letterSpacing: 2,
                                 fontWeight: FontWeight.w800,
@@ -118,19 +119,20 @@ class _AnalysisOverlayState extends State<AnalysisOverlay>
                       ],
                     ),
                     const SizedBox(height: 24),
-                    Text(
+                    AppText(
                       widget.controller.statusMessage,
                       textAlign: TextAlign.center,
-                      style: AppTextStyles.titleMedium
+                      style: AppTypography(context).titleMedium
                           .copyWith(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 8),
-                    Text(
+                    AppText(
                       widget.controller.statusSubtitle,
                       textAlign: TextAlign.center,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color:
-                            theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                      style: AppTypography(context).bodySmall.copyWith(
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.7,
+                        ),
                       ),
                     ),
                   ],

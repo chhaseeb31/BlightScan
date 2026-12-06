@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+
 import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
 import '../constants/app_text_styles.dart';
@@ -93,23 +94,18 @@ class _GSOtpInputState extends State<GSOtpInput> {
               ],
               keyboardType: TextInputType.number,
               onChanged: (value) => _handleInput(value, index),
-              style: AppTextStyles.displayMedium.copyWith(
-                color: AppColors.textPrimary,
-              ),
+              style: AppTypography(context).displayMedium
+                  .copyWith(color: AppPalette(context).textPrimary),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: AppColors.backgroundSecondary,
+                fillColor: AppPalette(context).backgroundSecondary,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(
-                    color: Colors.transparent,
-                  ),
+                  borderSide: const BorderSide(color: Colors.transparent),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(
-                    color: Colors.transparent,
-                  ),
+                  borderSide: const BorderSide(color: Colors.transparent),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),

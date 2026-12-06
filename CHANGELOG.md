@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.1.0+2 - December 6, 2026
+
+- Route scan, profile, and community photo uploads through one Cloudinary uploader. Firebase keeps HTTPS image URLs and app records, not image bytes.
+- Add a location-aware home weather card with temperature, humidity, rainfall, wind, and cautious crop-care context. No pesticide application is recommended from a forecast alone.
+- Standardize Home and Community page gutters, extend the guidance carousel to screen edges with a soft fade, and reduce network-image decode sizes for feed and thumbnail images.
+- Let growers enter the app as guests and offer sign-up/log-in from Profile. Brand the Android native launch window to remove the white flash before Flutter renders.
+- Clarify that the current photo check assesses image quality and does not prove plant identity.
+- See `docs/UX_PERFORMANCE_IMPLEMENTATION.md` for implementation details and deployment checks.
+
+## December 4, 2026 — Uploaded snapshot continuation
+
+- Verified the already integrated V3-08 model and matching labels/metadata against the supplied nested patch. Original Model B retained.
+- Hardened camera initialization/resume/disposal, same-photo snapshot use for quality/inference/history, result persistence and local History merging.
+- Added experimental score/crop warnings, measured brightness and Urdu strings, explicit disabled suitability check, regression tests and an Android acceptance checklist.
+- No V4 training, credential changes, or backend rule changes. Current-session model identity and serialized tensor contract passed; Dart/Flutter/Android execution remains NOT RUN because SDKs are unavailable. See `BlightScan_Final_Integration_And_Test_Report.md`.
+
+## November 21, 2026 — Analyzer cleanup and regression gates
+
+- Resolve all 167 reported diagnostics through supported Material UI/localization migration and code fixes; remove deprecation suppressions instead of hiding notices.
+- Upgrade `material_ui` to 1.11.1, adopt `RadioGroup` for theme selection, and declare the tested Flutter/Dart minimum versions.
+- Add a pinned Flutter 3.50.0 GitHub workflow and a local verification script that enforce formatting, zero analyzer diagnostics and regression tests using locked dependencies.
+- Update Android tooling to Gradle 9.5.0, AGP 9.3.1 and Kotlin 2.4.20, and enable built-in Kotlin. Debug APK builds successfully; remaining third-party native notices are recorded in the readiness report.
+- Verification: strict analysis reports no issues; all 109 tests pass. See `READINESS_STATUS.md` for remaining production requirements.
+
+## November 21, 2026 — Profile editing, themes, Urdu and demo previews
+
+- Add profile photo viewing/zoom, camera or gallery selection, square crop/rotation, and explicit preview confirmation before Cloudinary upload.
+- Keep email/password authentication; require a phone number in signup. Save editable name, phone and farm location with a masked Firestore update, while keeping Tomato read-only and preserving edited names across sign-ins.
+- Detect location with foreground permission and reverse geocoding; support manual entry and corrections when permission, GPS or address lookup is unavailable.
+- Persist System/Light/Dark theme, English/Urdu language and scan-quality alert preferences. Connect theme and locale to the app root and migrate screens to semantic colors, localized labels and directional layout.
+- Bundle the existing Jameel Noori Nastaleeq font for Urdu and official DM Sans with its OFL license for offline English typography.
+- Refresh Home guidance cards and profile photo, History summary/cards, and notification presentation. Replace the community hero leaf icon with the existing tomato artwork.
+- Consolidate the duplicate account-security/settings menu. Remove the technical profile message and live-chat placeholder. Make help search filter FAQs in either language and provide an email draft flow with an explicitly reserved placeholder address.
+- Add clearly labeled on-device sample notifications/community posts and scan results. Sample scans are never uploaded as real Firestore diagnoses and do not schedule treatment reminders. Set `--dart-define=DEMO_MODE=false` to disable new demo content; trained inference still requires the actual model integration.
+- Add checks for preference persistence, immediate theme/language switching, required phone fields, masked profile saves, and 11 screens at 320/390px in both languages and themes.
+- Verification: 109 tests pass, including 88 screen/language/theme/width combinations. Analysis has no errors or warnings (informational lint/deprecation notices remain). Android debug APK builds successfully.
+- Physical camera/crop/GPS and live Cloudinary upload checks remain pending without a connected Android device. Email support requires replacing `support@blightscan.example` with the official address.
+
 ## November 21, 2026 — Community refresh and Cloudinary image persistence
 
 ### Community experience
