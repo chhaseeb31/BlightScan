@@ -1,11 +1,8 @@
-import '../../../../core/widgets/app_feedback.dart';
-
-import 'package:blightscan/core/localization/app_text.dart';
-
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:blightscan/core/localization/app_text.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -13,6 +10,7 @@ import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/services/scan_history_service.dart';
 import '../../../../core/utils/app_routes.dart';
+import '../../../../core/widgets/app_feedback.dart';
 import '../../../../core/widgets/gs_app_bar.dart';
 import '../../../../core/widgets/gs_input_field.dart';
 import '../../domain/models/scan_history_record.dart';
@@ -83,42 +81,68 @@ class _HistoryScreenState extends State<HistoryScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.pageHorizontal,
+              4,
+              AppSpacing.pageHorizontal,
+              10,
+            ),
             child: Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: AppPalette(context).primarySurface,
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AppText(
-                    'Your crop journal',
-                    style: AppTypography(context).headlineMedium,
+                color: AppPalette(context).surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: AppPalette(context).border.withValues(alpha: 0.7),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
                   ),
-                  const SizedBox(height: 6),
-                  const AppText('Track every leaf, notice every change.'),
-                  const SizedBox(height: 16),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AppText(
+                          tr(context, 'Your crop journal'),
+                          style: AppTypography(context).titleSmall
+                              .copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 2),
+                        AppText(
+                          'Track & diagnose crop health',
+                          style: AppTypography(context).bodySmall.copyWith(
+                            color: AppPalette(context).textSecondary,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   Wrap(
-                    spacing: 12,
-                    runSpacing: 8,
+                    spacing: 6,
+                    runSpacing: 4,
+                    alignment: WrapAlignment.end,
                     children: [
-                      Chip(
-                        avatar: const Icon(Icons.eco_outlined, size: 18),
-                        label: AppText(
-                          '${tr(context, 'Total scans')}: ${service.scans.length}',
-                        ),
+                      _StatBadge(
+                        icon: Icons.eco_outlined,
+                        label:
+                            '${tr(context, 'Total scans')}: ${service.scans.length}',
+                        color: AppColors.primary,
                       ),
-                      Chip(
-                        avatar: const Icon(
-                          Icons.check_circle_outline,
-                          size: 18,
-                        ),
-                        label: AppText(
-                          '${tr(context, 'Healthy')}: ${service.scans.where((s) => s.isHealthy).length}',
-                        ),
+                      _StatBadge(
+                        icon: Icons.check_circle_outline_rounded,
+                        label:
+                            '${tr(context, 'Healthy')}: ${service.scans.where((s) => s.isHealthy).length}',
+                        color: AppColors.success,
                       ),
                     ],
                   ),
@@ -279,6 +303,45 @@ class _DateHeader extends StatelessWidget {
   }
 }
 
+class _StatBadge extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  const _StatBadge({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(100),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 4),
+          AppText(
+            label,
+            style: AppTypography(context).labelSmall.copyWith(
+              color: color,
+              fontWeight: FontWeight.w700,
+              fontSize: 11,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _HistoryTile extends StatelessWidget {
   final ScanHistoryRecord item;
   final Future<bool> Function() onDelete;
@@ -294,6 +357,10 @@ class _HistoryTile extends StatelessWidget {
         ? Theme.of(context).colorScheme.error
         : palette.textSecondary;
 
+    final statusText = item.status.toLowerCase() == 'diseased'
+        ? tr(context, 'Suspected')
+        : tr(context, item.status);
+
     return Dismissible(
       key: ValueKey('dismiss-${item.id}'),
       direction: DismissDirection.endToStart,
@@ -301,16 +368,18 @@ class _HistoryTile extends StatelessWidget {
         final shouldDelete = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const AppText('Delete scan?'),
-            content: const AppText('This scan will be removed from history.'),
+            title: AppText(tr(context, 'Delete scan?')),
+            content: AppText(
+              tr(context, 'This scan will be removed from history.'),
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const AppText('Cancel'),
+                child: AppText(tr(context, 'Cancel')),
               ),
               ElevatedButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const AppText('Delete'),
+                child: AppText(tr(context, 'Delete')),
               ),
             ],
           ),
@@ -319,130 +388,144 @@ class _HistoryTile extends StatelessWidget {
         return false;
       },
       background: Container(
-        margin: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        margin: const EdgeInsets.symmetric(vertical: 4),
         decoration: BoxDecoration(
           color: AppColors.error.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(16),
         ),
         alignment: AlignmentDirectional.centerEnd,
         padding: const EdgeInsetsDirectional.only(end: 20),
         child: const Icon(Icons.delete_outline, color: AppColors.error),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        padding: const EdgeInsets.symmetric(vertical: 4),
         child: Container(
           decoration: BoxDecoration(
             color: AppPalette(context).surface,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: AppPalette(context).border.withValues(alpha: 0.6),
+              color: AppPalette(context).border.withValues(alpha: 0.65),
             ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
               ),
             ],
           ),
           child: InkWell(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
             onTap: () =>
                 context.push(AppRoutes.result, extra: item.toScanResult()),
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderRadius: BorderRadius.circular(12),
                     child: _HistoryImage(
                       path: item.displayImage,
                       statusColor: statusColor,
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.md),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        AppText(
-                          item.diseaseName,
-                          style: AppTypography(context).titleSmall
-                              .copyWith(fontWeight: FontWeight.w700),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: AppText(
+                                tr(context, item.diseaseName),
+                                style: AppTypography(context).titleSmall
+                                    .copyWith(fontWeight: FontWeight.w700),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            _StatusChip(label: statusText, color: statusColor),
+                          ],
                         ),
-                        _StatusChip(
-                          label: item.status.toLowerCase() == 'diseased'
-                              ? 'Suspected'
-                              : item.status,
-                          color: statusColor,
-                        ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 4),
                         AppText(
                           '${tr(context, 'Model score')} · ${(item.confidenceScore * 100).round()}% · ${tr(context, item.cropName)}',
                           style: AppTypography(context).bodySmall.copyWith(
                             color: AppPalette(context).textSecondary,
+                            fontSize: 11,
                           ),
                         ),
-                        if (item.isDemo)
-                          const AppText(
-                            'Sample result — not a diagnosis',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                        if (!item.synced) const AppText('Saved on this device'),
-                        if (!item.synced &&
-                            !item.isDemo &&
-                            item.userId != 'guest')
-                          TextButton(
-                            onPressed:
-                                context.watch<ScanHistoryService>().syncing(
-                                  item.id,
-                                )
-                                ? null
-                                : () async {
-                                    final service = context
-                                        .read<ScanHistoryService>();
-                                    bool uploaded;
-                                    try {
-                                      uploaded = await service.uploadScan(item);
-                                    } catch (_) {
-                                      uploaded = false;
-                                    }
-                                    if (context.mounted) {
-                                      showAppFeedback(
-                                        context,
-                                        uploaded ? 'Scan uploaded' : 'Upload failed. Your local scan is safe.',
-                                        uploaded
-                                            ? FeedbackKind.success
-                                            : FeedbackKind.warning,
-                                      );
-                                    }
-                                  },
-                            child: const AppText('Upload photo and result'),
-                          ),
-                        if (item.treatmentPlan.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          AppText(
-                            'Treatment plan',
-                            style: AppTypography(context).titleSmall,
-                          ),
-                          AppText(
-                            item.treatmentPlan
-                                .map((line) => tr(context, line))
-                                .join('\n'),
-                            style: AppTypography(context).bodySmall,
-                          ),
-                        ],
-                        const SizedBox(height: 4),
-                        AppText(
-                          _formatTime(item.createdAt),
-                          style: AppTypography(context).labelSmall.copyWith(
-                            color: AppPalette(context).textTertiary,
-                          ),
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.access_time_rounded,
+                              size: 12,
+                              color: AppPalette(context).textTertiary,
+                            ),
+                            const SizedBox(width: 4),
+                            AppText(
+                              _formatTime(item.createdAt),
+                              style: AppTypography(context).labelSmall.copyWith(
+                                color: AppPalette(context).textTertiary,
+                                fontSize: 10,
+                              ),
+                            ),
+                            if (item.isDemo) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                width: 3,
+                                height: 3,
+                                decoration: BoxDecoration(
+                                  color: AppPalette(context).textTertiary,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              AppText(
+                                tr(context, 'Demo'),
+                                style: AppTypography(context).labelSmall
+                                    .copyWith(
+                                      color: AppPalette(context).textTertiary,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                              ),
+                            ] else if (!item.synced) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                width: 3,
+                                height: 3,
+                                decoration: BoxDecoration(
+                                  color: AppPalette(context).textTertiary,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Icon(
+                                Icons.cloud_off_rounded,
+                                size: 11,
+                                color: AppColors.warning,
+                              ),
+                              const SizedBox(width: 2),
+                              AppText(
+                                tr(context, 'Local'),
+                                style: AppTypography(context).labelSmall
+                                    .copyWith(
+                                      color: AppColors.warning,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                              ),
+                            ],
+                          ],
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
+                  const SizedBox(width: 8),
                   Icon(
                     Icons.chevron_right_rounded,
                     color: AppPalette(context).iconDefault,
@@ -478,41 +561,51 @@ class _HistoryImage extends StatelessWidget {
     if (Uri.tryParse(path)?.scheme == 'https') {
       return Image.network(
         path,
-        width: 72,
-        height: 72,
+        width: 60,
+        height: 60,
         fit: BoxFit.cover,
-        cacheWidth: (72 * MediaQuery.devicePixelRatioOf(context)).round(),
+        cacheWidth: (60 * MediaQuery.devicePixelRatioOf(context)).round(),
         errorBuilder: (_, __, ___) => const SizedBox(
-          width: 72,
-          height: 72,
+          width: 60,
+          height: 60,
           child: Icon(Icons.broken_image_outlined),
         ),
       );
     }
-    final file = File(path);
-    if (path.isNotEmpty && file.existsSync()) {
-      final cacheSize = (72 * MediaQuery.devicePixelRatioOf(context)).round();
+    if (path.isNotEmpty) {
+      final cacheSize = (60 * MediaQuery.devicePixelRatioOf(context)).round();
       return Image.file(
-        file,
-        width: 72,
-        height: 72,
+        File(path),
+        width: 60,
+        height: 60,
         fit: BoxFit.cover,
         cacheWidth: cacheSize,
+        errorBuilder: (_, __, ___) => Container(
+          width: 60,
+          height: 60,
+          decoration: BoxDecoration(
+            color: statusColor.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(
+            Icons.image_not_supported_outlined,
+            color: statusColor,
+            size: 24,
+          ),
+        ),
       );
     }
     return Container(
-      width: 72,
-      height: 72,
+      width: 60,
+      height: 60,
       decoration: BoxDecoration(
         color: statusColor.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(12),
       ),
-      child: Center(
-        child: Icon(
-          Icons.image_not_supported_outlined,
-          color: statusColor,
-          size: 28,
-        ),
+      child: Icon(
+        Icons.image_not_supported_outlined,
+        color: statusColor,
+        size: 24,
       ),
     );
   }

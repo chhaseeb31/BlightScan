@@ -1,11 +1,8 @@
-import '../../../../core/widgets/app_feedback.dart';
-
-import 'package:blightscan/core/localization/app_text.dart';
-
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:blightscan/core/localization/app_text.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -16,6 +13,7 @@ import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/scan_history_service.dart';
 import '../../../../core/services/weather_service.dart';
 import '../../../../core/utils/app_routes.dart';
+import '../../../../core/widgets/app_feedback.dart';
 import '../../../history/domain/models/scan_history_record.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -283,70 +281,51 @@ class _GuidanceSection extends StatelessWidget {
           child: Row(
             children: [
               AppText(
-                'Quick Guidance',
+                tr(context, 'Quick Guidance'),
                 style: AppTypography(context).titleMedium,
               ),
             ],
           ),
         ),
-        const SizedBox(height: 8),
-        Transform.translate(
-          offset: const Offset(-AppSpacing.pageHorizontal, 0),
-          child: OverflowBox(
-            alignment: Alignment.topLeft,
-            minWidth: MediaQuery.sizeOf(context).width,
-            maxWidth: MediaQuery.sizeOf(context).width,
-            child: SizedBox(
-              width: MediaQuery.sizeOf(context).width,
-              height: Localizations.localeOf(context).languageCode == 'ur'
-                  ? 220
-                  : 185,
-              child: ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (bounds) => const LinearGradient(
-                  colors: [
-                    Colors.transparent,
-                    Colors.black,
-                    Colors.black,
-                    Colors.transparent,
-                  ],
-                  stops: [0, .055, .945, 1],
-                ).createShader(bounds),
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  children: const [
-                    _GuidanceCard(
-                      icon: Icons.water_drop_rounded,
-                      title: 'Watering',
-                      subtitle: 'Avoid wet leaves to prevent blight.',
-                      color: AppColors.info,
-                    ),
-                    SizedBox(width: 16),
-                    _GuidanceCard(
-                      icon: Icons.eco_rounded,
-                      title: 'Leaf Care',
-                      subtitle: 'Prune bottom leaves for airflow.',
-                      color: AppColors.primary,
-                    ),
-                    SizedBox(width: 16),
-                    _GuidanceCard(
-                      icon: Icons.health_and_safety_rounded,
-                      title: 'Treatment',
-                      subtitle: 'Confirm disease before choosing a treatment.',
-                      color: AppColors.warning,
-                    ),
-                    SizedBox(width: 16),
-                    _GuidanceCard(
-                      icon: Icons.shield_rounded,
-                      title: 'Prevention',
-                      subtitle: 'Use disease-resistant varieties.',
-                      color: AppColors.success,
-                    ),
-                  ],
-                ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: Localizations.localeOf(context).languageCode == 'ur'
+              ? 195
+              : 175,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              _GuidanceCard(
+                icon: Icons.water_drop_rounded,
+                title: tr(context, 'Watering'),
+                subtitle: tr(context, 'Avoid wet leaves to prevent blight.'),
+                color: AppColors.info,
               ),
-            ),
+              const SizedBox(width: 14),
+              _GuidanceCard(
+                icon: Icons.eco_rounded,
+                title: tr(context, 'Leaf Care'),
+                subtitle: tr(context, 'Prune bottom leaves for airflow.'),
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 14),
+              _GuidanceCard(
+                icon: Icons.health_and_safety_rounded,
+                title: tr(context, 'Treatment'),
+                subtitle: tr(
+                  context,
+                  'Confirm disease before choosing a treatment.',
+                ),
+                color: AppColors.warning,
+              ),
+              const SizedBox(width: 14),
+              _GuidanceCard(
+                icon: Icons.shield_rounded,
+                title: tr(context, 'Prevention'),
+                subtitle: tr(context, 'Use disease-resistant varieties.'),
+                color: AppColors.success,
+              ),
+            ],
           ),
         ),
       ],
@@ -706,15 +685,23 @@ class _HistoryImage extends StatelessWidget {
         ),
       );
     }
-    final file = File(path);
-    if (path.isNotEmpty && file.existsSync()) {
+    if (path.isNotEmpty) {
       final cacheSize = (64 * MediaQuery.devicePixelRatioOf(context)).round();
       return Image.file(
-        file,
+        File(path),
         width: 64,
         height: 64,
         fit: BoxFit.cover,
         cacheWidth: cacheSize,
+        errorBuilder: (_, __, ___) => Container(
+          width: 64,
+          height: 64,
+          color: AppPalette(context).primarySurface,
+          child: const Icon(
+            Icons.image_not_supported_outlined,
+            color: AppColors.primary,
+          ),
+        ),
       );
     }
     return Container(

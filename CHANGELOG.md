@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1+3 - December 10, 2026
+
+
+- Preserve the pre-V4 Home and scan History updates.
+- Keep the original fallback model artifact available for rollback. V3 is the active scanner.
+
 ## 1.1.0+2 - December 6, 2026
 
 - Route scan, profile, and community photo uploads through one Cloudinary uploader. Firebase keeps HTTPS image URLs and app records, not image bytes.
