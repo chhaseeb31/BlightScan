@@ -1,5 +1,6 @@
 class ScanResult {
   final bool isDemo;
+  final String? modelVersion;
   final String imagePath;
   final String diseaseName;
   final String cropName;
@@ -12,6 +13,7 @@ class ScanResult {
 
   const ScanResult({
     this.isDemo = false,
+    this.modelVersion,
     required this.imagePath,
     required this.diseaseName,
     required this.cropName,
@@ -46,6 +48,7 @@ class ScanResult {
   }) {
     return ScanResult(
       isDemo: isDemo,
+      modelVersion: modelVersion,
       modelScores: modelScores,
       photoQuality: photoQuality,
       imagePath: imagePath ?? this.imagePath,
@@ -61,6 +64,7 @@ class ScanResult {
   factory ScanResult.fromJson(Map<String, dynamic> json) {
     return ScanResult(
       isDemo: json['isDemo'] == true,
+      modelVersion: json['modelVersion'] as String?,
       modelScores: ScanResult.readScores(json['modelScores']),
       photoQuality: ScanResult.readScores(json['photoQuality']),
       imagePath: json['imagePath'] as String? ?? '',
@@ -75,6 +79,7 @@ class ScanResult {
 
   Map<String, dynamic> toJson() => {
     'isDemo': isDemo,
+    if (modelVersion != null) 'modelVersion': modelVersion,
     'imagePath': imagePath,
     'diseaseName': diseaseName,
     'cropName': cropName,

@@ -52,6 +52,7 @@ class ScanHistoryRecord {
   ScanResult toScanResult() {
     return ScanResult(
       isDemo: isDemo,
+      modelVersion: modelVersion,
       imagePath: displayImage,
       modelScores: modelScores,
       photoQuality: photoQuality,

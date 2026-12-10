@@ -173,9 +173,19 @@ class _ScanScreenContentState extends State<_ScanScreenContent> {
                   left: 20,
                   right: 20,
                   bottom: bottomInset + 16,
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 240),
-                    child: _buildBottomOverlay(context, controller),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: math.max(
+                        0.0,
+                        constraints.maxHeight - usableTop - bottomInset - 16,
+                      ),
+                    ),
+                    child: SingleChildScrollView(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 240),
+                        child: _buildBottomOverlay(context, controller),
+                      ),
+                    ),
                   ),
                 ),
                 Positioned.fill(

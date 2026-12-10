@@ -1,0 +1,57 @@
+{
+  "project": "BlightScan",
+  "step": "V4-09",
+  "artifact_type": "Experimental academic prototype; NOT deployment approved",
+  "training_data_status": "Previous TRAIN-origin development split, not independent held-out test",
+  "preprocessing": {
+    "input_shape": [
+      1,
+      224,
+      224,
+      3
+    ],
+    "dtype": "float32",
+    "rgb_value_range": [
+      0,
+      255
+    ],
+    "exif_transpose": true,
+    "resize": "preserve aspect with contain/LANCZOS",
+    "padding": "center RGB(127,127,127)",
+    "mobilenetv3_include_preprocessing": true,
+    "external_normalization": "NONE"
+  },
+  "gate_model": "A_TOMATO_LEAF_GATE",
+  "disease_model": "B_10_CLASS_DISEASE",
+  "models": {
+    "A_TOMATO_LEAF_GATE": {
+      "filename": "blightscan_v4_model_a_tomato_leaf_gate_fp32.tflite",
+      "sha256": "fcddd1831b503cbead77d23256014231984582b02aa9a372f048ec41772f76ed",
+      "labels": [
+        "NON_TOMATO_LEAF",
+        "TOMATO_LEAF"
+      ]
+    },
+    "B_10_CLASS_DISEASE": {
+      "filename": "blightscan_v4_model_b_10class_disease_fp32.tflite",
+      "sha256": "5de1f6b2a46780fe81ede4cfec0cedc5f152e235d723cabb95fa72b91387f7e0",
+      "labels": [
+        "Healthy",
+        "Late Blight",
+        "Early Blight",
+        "Bacterial Spot",
+        "Septoria Leaf Spot",
+        "Leaf Mold",
+        "Target Spot",
+        "Tomato Yellow Leaf Curl Virus",
+        "Tomato Mosaic Virus",
+        "Spider Mites"
+      ]
+    }
+  },
+  "limits": [
+    "Gate has not been trained for non-leaf images.",
+    "Test performance on real phone photos is unknown.",
+    "All scores are preliminary development metrics."
+  ]
+}

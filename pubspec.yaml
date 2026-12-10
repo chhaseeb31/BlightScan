@@ -1,6 +1,6 @@
 name: blightscan
 description: AI-based Tomato Late Blight detection app built with Flutter and Firebase.
-version: 1.1.1+3
+version: 1.2.0+4
 
 environment:
   sdk: '>=3.14.0 <4.0.0'
@@ -13,6 +13,7 @@ dependencies:
   google_fonts: ^6.1.0
   smooth_page_indicator: ^1.1.0
   image_picker: ^1.0.7
+  crypto: ^3.0.8
   image: ^4.5.4
   tflite_flutter: ^0.12.1
   go_router: ^13.0.0
@@ -76,4 +77,5 @@ flutter:
     - assets/images/onboarding/
     - assets/models/blightscan_v3_demo_float32.tflite
     - assets/models/labels.txt
+    - assets/models/v4/
     - assets/models/flutter_model_metadata.json

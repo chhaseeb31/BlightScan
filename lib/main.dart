@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'core/services/preferences_service.dart';
 import 'core/services/native_tomato_model.dart';
+import 'core/services/v4_model_contract.dart';
+import 'core/services/v4_scan_service.dart';
 import 'core/services/ml_disease_detection_service.dart';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -28,6 +30,24 @@ Future<void> main() async {
     () async {
       WidgetsFlutterBinding.ensureInitialized();
       MLDiseaseDetectionService().loadModel = NativeTomatoModel.load;
+      if (useExperimentalV4 && !kIsWeb) {
+        unawaited(
+          V4ScanService.instance
+              .initialize()
+              .then((_) {
+                if (kDebugMode) {
+                  debugPrint('[BlightScan V4] Startup contract verified');
+                }
+              })
+              .catchError((Object error) {
+                if (kDebugMode) {
+                  debugPrint(
+                    '[BlightScan V4] Startup failed: ${error.runtimeType}',
+                  );
+                }
+              }),
+        );
+      }
 
       final scanHistoryRepository = ScanHistoryRepository(
         localDataSource: ScanHistoryLocalDataSource(),
@@ -146,6 +166,7 @@ class _BlightScanAppState extends State<BlightScanApp>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     unawaited(MLDiseaseDetectionService().dispose());
+    if (useExperimentalV4) unawaited(V4ScanService.instance.dispose());
     super.dispose();
   }
 

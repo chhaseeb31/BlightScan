@@ -8,6 +8,10 @@ import '../services/ml_disease_detection_service.dart';
 import '../services/image_quality_classifier.dart';
 import '../services/image_quality_config.dart';
 import '../config/app_config.dart';
+import '../services/v4_model_contract.dart';
+import '../services/v4_scan_service.dart';
+
+int _nextScanRequestId = 0;
 
 class PlantDiseaseRepository {
   static PlantDiseaseRepository? _instance;
@@ -36,6 +40,7 @@ class PlantDiseaseRepository {
     Uint8List imageBytes, {
     ImageQualityClassification? acceptedQuality,
   }) async {
+    final requestId = ++_nextScanRequestId;
     // Do not silently use the old compressed-byte heuristic if the real model is disabled.
     if (AppConfig.usesFallbackModel) {
       return DiseaseAnalysisResult.failure(
@@ -44,14 +49,53 @@ class PlantDiseaseRepository {
     }
     final quality =
         acceptedQuality ??
-        await ImageQualityClassifier(config: ImageQualityConfig.plantAnalysis)
-            .classify(imageBytes, fileName: 'photo');
+        await ImageQualityClassifier(
+          config: ImageQualityConfig.plantAnalysis,
+          checkLowInformation: useExperimentalV4,
+        ).classify(imageBytes, fileName: 'photo');
     if (!quality.isAcceptable) {
       return DiseaseAnalysisResult.failure(
         quality.suggestions.isEmpty
             ? 'Invalid image. Please try another.'
             : quality.suggestions.first,
       );
+    }
+    if (useExperimentalV4) {
+      try {
+        final result = await V4ScanService.instance.analyze(
+          imageBytes,
+          requestId,
+        );
+        final prediction = result.prediction;
+        if (prediction == null) {
+          return DiseaseAnalysisResult.retake(result.decision);
+        }
+        final label = prediction.diseaseType;
+        return DiseaseAnalysisResult.success(
+          prediction: prediction,
+          details: DiseaseDetails(
+            name: label,
+            description: switch (label) {
+              'Healthy' => 'The photo resembles the healthy examples. Continue monitoring nearby leaves.',
+              'Uncertain Result' => 'The model score was inconclusive. Retake a clear photo or ask a local agricultural adviser.',
+              _ => 'The photo resembles this condition in the model examples. Ask a local agricultural adviser to confirm.',
+            },
+            causes: const [],
+            symptoms: const [],
+            treatment: const [
+              'Show both sides of the leaf to a local agricultural adviser.',
+            ],
+            severity: 'not assessed',
+          ),
+        );
+      } catch (error) {
+        if (kDebugMode) {
+          debugPrint(
+            '[BlightScan V4 #$requestId] Analysis failed: ${error.runtimeType}',
+          );
+        }
+        return DiseaseAnalysisResult.failure(v4Unavailable);
+      }
     }
     if (!_initialized) {
       try {
@@ -115,13 +159,18 @@ class DiseaseAnalysisResult {
   final DiseasePrediction? prediction;
   final DiseaseDetails? details;
   final String? errorMessage;
+  final TomatoGateDecision? retakeDecision;
 
   const DiseaseAnalysisResult({
     required this.success,
     this.prediction,
     this.details,
     this.errorMessage,
+    this.retakeDecision,
   });
+
+  factory DiseaseAnalysisResult.retake(TomatoGateDecision decision) =>
+      DiseaseAnalysisResult(success: false, retakeDecision: decision);
 
   factory DiseaseAnalysisResult.success({
     required DiseasePrediction prediction,

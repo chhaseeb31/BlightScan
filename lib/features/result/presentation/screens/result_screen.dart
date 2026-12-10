@@ -237,7 +237,9 @@ class _ResultScreenState extends State<ResultScreen>
           ),
 
           // 2 ── Low confidence warning ──────────────────────────────────────
-          if (_result.isLowConfidence)
+          if (widget.scanResult?.modelVersion == 'V4'
+              ? _result.status == 'review'
+              : _result.isLowConfidence)
             SliverToBoxAdapter(child: _LowConfidenceBanner()),
 
           // 3 ── Content (slide-up) ──────────────────────────────────────────
@@ -259,7 +261,8 @@ class _ResultScreenState extends State<ResultScreen>
                   const SizedBox(height: 12),
                   _buildDescriptionCard(),
                   const SizedBox(height: 12),
-                  _buildKeyInfoCard(),
+                  if (widget.scanResult?.modelVersion != 'V4')
+                    _buildKeyInfoCard(),
                   const SizedBox(height: 20),
                   _buildActionButtons(context),
                   SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
@@ -500,6 +503,16 @@ class _ResultScreenState extends State<ResultScreen>
                       .toStringAsFixed(1),
                 ),
               ),
+            if ((widget.scanResult?.modelVersion == 'V4'
+                    ? v4ReferenceSymptom(_result.diseaseName)
+                    : null)
+                case final String symptom) ...[
+              const SizedBox(height: 8),
+              const AppText('Reference symptoms to check'),
+              AppText(symptom),
+              AppText(v4ReferenceSource(_result.diseaseName)!),
+              const SizedBox(height: 8),
+            ],
             AppText(
               _result.description,
               style: AppTypography(context).bodyMedium.copyWith(

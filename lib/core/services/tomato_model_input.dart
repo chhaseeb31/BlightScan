@@ -16,6 +16,8 @@ img.Image decodeTomatoPhoto(Uint8List bytes) {
   if (info == null ||
       info.width < 1 ||
       info.height < 1 ||
+      info.width > 10000 ||
+      info.height > 10000 ||
       info.width * info.height > 16000000 ||
       decoder.numFrames() > 1) {
     throw const FormatException(

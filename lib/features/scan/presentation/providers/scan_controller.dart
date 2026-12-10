@@ -14,6 +14,8 @@ import '../../../../core/services/image_quality_classifier.dart';
 import '../../../../core/services/image_quality_config.dart';
 import '../../../../core/repositories/plant_disease_repository.dart';
 import '../../../../core/services/scan_history_service.dart';
+import '../../../../core/services/v4_model_contract.dart';
+import '../../../../core/services/v4_scan_service.dart';
 import '../../domain/models/scan_result.dart';
 
 enum ScanUIState { idle, preview, analyzing, qualityCheck }
@@ -34,6 +36,7 @@ class ScanController extends ChangeNotifier with WidgetsBindingObserver {
 
   final ImageQualityClassifier _qualityClassifier = ImageQualityClassifier(
     config: ImageQualityConfig.plantAnalysis,
+    checkLowInformation: useExperimentalV4,
   );
 
   ImageQualityClassification? _qualityClassification;
@@ -346,7 +349,7 @@ class ScanController extends ChangeNotifier with WidgetsBindingObserver {
         _qualityClassification?.isAcceptable != true) {
       return null;
     }
-    final operationId = _operationId;
+    final operationId = ++_operationId;
     _analysisInProgress = true;
     _isBusy = true;
 
@@ -366,29 +369,44 @@ class ScanController extends ChangeNotifier with WidgetsBindingObserver {
         acceptedQuality: quality,
       );
 
+      if (!_isActive(operationId)) return null;
+      final gate = analysis.retakeDecision;
+      if (gate != null) {
+        _checkedBytes = null;
+        _qualityClassification = ImageQualityClassification(
+          level: ImageQualityLevel.poor,
+          metrics: quality.metrics,
+          suggestions: [
+            gate == TomatoGateDecision.retake ? v4GateRetake : v4GateUncertain,
+          ],
+          processingTime: quality.processingTime,
+          isAcceptable: false,
+        );
+        _currentState = ScanUIState.preview;
+        return null;
+      }
+
       if (!analysis.success ||
           analysis.prediction == null ||
           analysis.details == null) {
         throw MLException(message: analysis.errorMessage ?? 'Analysis failed.');
       }
 
-      if (!_isActive(operationId)) return null;
       final prediction = analysis.prediction!;
       final details = analysis.details!;
       final label = prediction.diseaseType;
       final isHealthy = label == 'Healthy';
-      final isLateBlight = label == 'Late Blight';
-      // The third class does not identify a specific illness; uncertain
-      // predictions also need human review, not a Late Blight treatment plan.
-      final needsReview = !isHealthy && !isLateBlight;
+      final needsReview =
+          label == 'Uncertain Result' ||
+          (!useExperimentalV4 && !isHealthy && label != 'Late Blight');
 
       final result = ScanResult(
         imagePath: photo.path,
         diseaseName: isHealthy
             ? 'Healthy pattern'
-            : isLateBlight
-            ? 'Possible Late Blight'
-            : label,
+            : needsReview
+            ? label
+            : 'Possible $label',
         cropName: 'Tomato',
         confidenceScore: prediction.confidence,
         modelScores: {
@@ -400,6 +418,7 @@ class ScanController extends ChangeNotifier with WidgetsBindingObserver {
               'brightness': metric.value!,
         },
         severity: 'not assessed',
+        modelVersion: useExperimentalV4 ? 'V4' : null,
         status: needsReview ? 'review' : (isHealthy ? 'healthy' : 'diseased'),
         description: details.description,
       );
@@ -407,6 +426,7 @@ class ScanController extends ChangeNotifier with WidgetsBindingObserver {
       if (owner != historyService.authSession.currentUser?.uid) {
         throw StateError('Account changed during scan');
       }
+      if (useExperimentalV4 && needsReview) return result;
       _statusMessage = 'Saving scan';
       _statusSubtitle = 'Storing this result on your device';
       _notify();

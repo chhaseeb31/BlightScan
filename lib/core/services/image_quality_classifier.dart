@@ -22,26 +22,40 @@ abstract interface class LeafSuitabilityModel {
 class PhotoMeasurements {
   final int width, height;
   final double brightness, darkFraction, whiteFraction, variance;
+  final double colorVariance, edgeContrast;
   const PhotoMeasurements(
     this.width,
     this.height,
     this.brightness,
     this.darkFraction,
     this.whiteFraction,
-    this.variance,
-  );
+    this.variance, {
+    this.colorVariance = double.infinity,
+    this.edgeContrast = double.infinity,
+  });
 }
 
 PhotoMeasurements measurePhoto(Uint8List bytes) {
   final image = decodeTomatoPhoto(bytes);
   var sum = 0.0, squares = 0.0;
-  var count = 0, dark = 0, white = 0;
+  var count = 0, dark = 0, white = 0, edgeCount = 0;
+  var red = 0.0, green = 0.0, blue = 0.0, colorSquares = 0.0, edges = 0.0;
   final dx = (image.width ~/ 96).clamp(1, image.width);
   final dy = (image.height ~/ 96).clamp(1, image.height);
   for (var y = dy ~/ 2; y < image.height; y += dy) {
+    double? previous;
     for (var x = dx ~/ 2; x < image.width; x += dx) {
       final p = image.getPixel(x, y);
       final l = .2126 * p.r + .7152 * p.g + .0722 * p.b;
+      red += p.r;
+      green += p.g;
+      blue += p.b;
+      colorSquares += p.r * p.r + p.g * p.g + p.b * p.b;
+      if (previous != null) {
+        edges += (l - previous).abs();
+        edgeCount++;
+      }
+      previous = l;
       sum += l;
       squares += l * l;
       count++;
@@ -57,11 +71,19 @@ PhotoMeasurements measurePhoto(Uint8List bytes) {
     dark / count,
     white / count,
     (squares / count - mean * mean).clamp(0, double.infinity),
+    colorVariance:
+        ((colorSquares / count -
+                    (red * red + green * green + blue * blue) /
+                        (count * count)) /
+                3)
+            .clamp(0, double.infinity),
+    edgeContrast: edgeCount == 0 ? 0 : edges / edgeCount,
   );
 }
 
 class ImageQualityClassifier {
   final ImageQualityConfig config;
+  final bool checkLowInformation;
 
   final LeafSuitabilityModel? suitabilityModel;
   // Disabled until a separately trained, validated model is supplied.
@@ -70,6 +92,7 @@ class ImageQualityClassifier {
     ImageQualityConfig? config,
     this.suitabilityModel,
     this.enableSuitabilityCheck = false,
+    this.checkLowInformation = false,
   }) : config = config ?? const ImageQualityConfig();
 
   /// Classify image quality from bytes
@@ -154,7 +177,21 @@ class ImageQualityClassifier {
         p.height < config.minHeight;
     final dark = p.darkFraction >= .99 && p.brightness < 13;
     final white = p.whiteFraction >= .99 && p.brightness > 246;
+    final uniform =
+        checkLowInformation && !dark && !white && p.colorVariance < 4;
     return [
+      if (uniform)
+        const QualityMetric(
+          name: 'detail',
+          status: QualityStatus.failed,
+          message: 'Too little visible detail. Retake a sharp photo of one tomato leaf.',
+        )
+      else if (checkLowInformation && !dark && !white && p.edgeContrast < 1.5)
+        const QualityMetric(
+          name: 'detail',
+          status: QualityStatus.warning,
+          message: 'Photo detail looks low. If blurred, retake in good light.',
+        ),
       QualityMetric(
         name: 'resolution',
         status: tiny

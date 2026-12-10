@@ -107,7 +107,9 @@ class ScanHistoryService extends ChangeNotifier {
       '${imageDirectory.path}/scan_${now.microsecondsSinceEpoch}.$extension',
     ).writeAsBytes(sourceBytes, flush: true);
     final record = ScanHistoryRecord(
-      modelVersion: result.isDemo ? '' : AppConfig.mlModelName,
+      modelVersion: result.isDemo
+          ? ''
+          : (result.modelVersion ?? AppConfig.mlModelName),
       isDemo: result.isDemo,
       synced: false,
       treatmentPlan: treatmentPlan,

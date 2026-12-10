@@ -1,4 +1,54 @@
 const urduStrings = <String, String>{
+  'The photo may show a different plant. Retake a clear tomato-leaf photo.': 'تصویر کسی اور پودے کی ہو سکتی ہے۔ ٹماٹر کے ایک پتے کی واضح تصویر دوبارہ لیں۔',
+  'Tomato leaf unclear. Retake a sharp photo of one tomato leaf.': 'ٹماٹر کے پتے کی پہچان واضح نہیں۔ ٹماٹر کے ایک پتے کی صاف تصویر دوبارہ لیں۔',
+  'Unable to analyze image. Reopen BlightScan and retry.':
+      'تصویر کا تجزیہ نہیں ہو سکا۔ بلائٹ اسکین دوبارہ کھول کر کوشش کریں۔',
+  'Too little visible detail. Retake a sharp photo of one tomato leaf.':
+      'تصویر میں تفصیل بہت کم ہے۔ ٹماٹر کے ایک پتے کی واضح تصویر دوبارہ لیں۔',
+  'Photo detail looks low. If blurred, retake in good light.':
+      'تصویر کی تفصیل کم ہے۔ اگر دھندلی ہے تو اچھی روشنی میں دوبارہ لیں۔',
+  'The photo resembles the healthy examples. Continue monitoring nearby leaves.':
+      'تصویر صحت مند مثالوں سے مشابہ ہے۔ قریبی پتوں کی نگرانی جاری رکھیں۔',
+  'The model score was inconclusive. Retake a clear photo or ask a local agricultural adviser.': 'ماڈل کا نتیجہ غیر واضح ہے۔ صاف تصویر دوبارہ لیں یا مقامی زرعی ماہر سے پوچھیں۔',
+  'The photo resembles this condition in the model examples. Ask a local agricultural adviser to confirm.': 'تصویر ماڈل کی مثالوں میں اس حالت سے مشابہ ہے۔ تصدیق کے لیے مقامی زرعی ماہر سے رجوع کریں۔',
+  'Show both sides of the leaf to a local agricultural adviser.':
+      'پتے کے دونوں رخ مقامی زرعی ماہر کو دکھائیں۔',
+  'Reference symptoms to check': 'دیکھنے کے لیے عمومی علامات',
+  'Irregular water-soaked patches can turn brown.':
+      'گیلے سے بے قاعدہ دھبے بھورے ہو سکتے ہیں۔',
+  'Brown spots on older leaves may have concentric rings.':
+      'پرانے پتوں کے بھورے دھبوں میں دائرے بن سکتے ہیں۔',
+  'Small dark spots may become angular.':
+      'چھوٹے گہرے دھبے زاویہ دار ہو سکتے ہیں۔',
+  'Small round spots may have pale centers and dark margins.':
+      'چھوٹے گول دھبوں کا مرکز ہلکا اور کنارے گہرے ہو سکتے ہیں۔',
+  'Pale upper-leaf spots may correspond to velvety growth underneath.':
+      'پتے کے اوپر ہلکے دھبوں کے نیچے مخملی تہہ بن سکتی ہے۔',
+  'Small dark leaf spots may enlarge into brown lesions.':
+      'پتے کے چھوٹے گہرے دھبے بڑے بھورے دھبوں میں بدل سکتے ہیں۔',
+  'Young leaves may curl upward and become yellow at the margins.':
+      'نئے پتے اوپر کی طرف مڑ سکتے ہیں اور کنارے زرد ہو سکتے ہیں۔',
+  'Leaves may show light and dark green mottling.':
+      'پتوں پر ہلکے اور گہرے سبز چتکبرے نشان بن سکتے ہیں۔',
+  'Feeding may cause fine pale dots and sometimes webbing.':
+      'باریک ہلکے نقطے اور کبھی جالا نظر آ سکتا ہے۔',
+  'Early Blight': 'ارلی بلائٹ',
+  'Bacterial Spot': 'بیکٹیریائی دھبے',
+  'Septoria Leaf Spot': 'سیپٹوریا کے دھبے',
+  'Leaf Mold': 'پتے کی پھپھوندی',
+  'Target Spot': 'ٹارگٹ اسپاٹ',
+  'Tomato Yellow Leaf Curl Virus': 'ٹماٹر کے پتوں کے پیلے ہو کر مڑنے کا وائرس',
+  'Tomato Mosaic Virus': 'ٹماٹر موزیک وائرس',
+  'Spider Mites': 'مکڑی نما مائٹس',
+  'Possible Early Blight': 'ممکنہ ارلی بلائٹ',
+  'Possible Bacterial Spot': 'ممکنہ بیکٹیریائی دھبے',
+  'Possible Septoria Leaf Spot': 'ممکنہ سیپٹوریا کے دھبے',
+  'Possible Leaf Mold': 'ممکنہ پتے کی پھپھوندی',
+  'Possible Target Spot': 'ممکنہ ٹارگٹ اسپاٹ',
+  'Possible Tomato Yellow Leaf Curl Virus':
+      'ممکنہ ٹماٹر کے پتوں کے پیلے ہو کر مڑنے کا وائرس',
+  'Possible Tomato Mosaic Virus': 'ممکنہ ٹماٹر موزیک وائرس',
+  'Possible Spider Mites': 'ممکنہ مکڑی نما مائٹس',
   'Open settings': 'ترتیبات کھولیں',
   'Continue as guest': 'مہمان کے طور پر جاری رکھیں',
   'Farmer': 'کاشتکار',

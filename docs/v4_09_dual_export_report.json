@@ -1,0 +1,697 @@
+{
+  "step": "V4-09",
+  "time_pakistan": "2026-12-10T15:37:21+05:00",
+  "status": "EXPORT_PARITY_PASSED__NOT_DEPLOYMENT_APPROVED",
+  "source_tests_accessed": false,
+  "training_performed": false,
+  "independent_field_test_done": false,
+  "flutter_integration_done": false,
+  "model_a_gate_non_tomato_false_accept_dev": "4/40",
+  "model_a_gate_tomato_false_reject_dev": "9/80",
+  "parity_only_uses_synthetic_images": true,
+  "models": {
+    "A_TOMATO_LEAF_GATE": {
+      "selected_development_phase": "head",
+      "checkpoint_sha256": "dc60aa88b4dade9d98d645cc226ffe3029384625ff6507c54682be85060a8f70",
+      "training_report_sha256": "ff8f5e0dbfff2c3bae98c52f2c5172c0c688ae2e178b0a979bf5d39106937bc2",
+      "dev_metrics_FROM_TRAINING_REPORT": {
+        "n": 120,
+        "accuracy": 0.8916666666666667,
+        "macro_f1": 0.8815939278937381,
+        "non_tomato_recall": 0.9,
+        "tomato_recall": 0.8875,
+        "non_tomato_falsely_accepted": 4,
+        "tomato_falsely_rejected": 9,
+        "by_unseen_negative_host": {
+          "Apple": {
+            "n": 20,
+            "rejected_as_non_tomato_leaf": 16,
+            "incorrectly_accepted_as_tomato_leaf": 4
+          },
+          "Strawberry": {
+            "n": 20,
+            "rejected_as_non_tomato_leaf": 20,
+            "incorrectly_accepted_as_tomato_leaf": 0
+          }
+        },
+        "classes": [
+          {
+            "class": "NON_TOMATO_LEAF",
+            "support": 40,
+            "precision": 0.8,
+            "recall": 0.9,
+            "f1": 0.8470588235294118
+          },
+          {
+            "class": "TOMATO_LEAF",
+            "support": 80,
+            "precision": 0.9466666666666667,
+            "recall": 0.8875,
+            "f1": 0.9161290322580645
+          }
+        ],
+        "confusion_matrix_true_rows_predicted_cols": [
+          [
+            36,
+            4
+          ],
+          [
+            9,
+            71
+          ]
+        ]
+      },
+      "tflite_filename": "blightscan_v4_model_a_tomato_leaf_gate_fp32.tflite",
+      "tflite_size_bytes": 3986108,
+      "tflite_sha256": "fcddd1831b503cbead77d23256014231984582b02aa9a372f048ec41772f76ed",
+      "converter": "from_keras_model",
+      "labels_index_order": [
+        "NON_TOMATO_LEAF",
+        "TOMATO_LEAF"
+      ],
+      "numerical_parity": {
+        "checked_synthetic_inputs": 8,
+        "max_abs_difference": 9.5367431640625e-07,
+        "tolerance": 0.01,
+        "input_shape": [
+          1,
+          224,
+          224,
+          3
+        ],
+        "input_dtype": "float32",
+        "output_shape": [
+          1,
+          2
+        ],
+        "output_dtype": "float32",
+        "cases": [
+          {
+            "synthetic_case_index": 0,
+            "max_abs_difference": 3.5762786865234375e-07,
+            "keras_top_label": "TOMATO_LEAF",
+            "tflite_top_label": "TOMATO_LEAF",
+            "keras_output": [
+              0.36378324031829834,
+              0.6362167596817017
+            ],
+            "tflite_output": [
+              0.363783597946167,
+              0.636216402053833
+            ]
+          },
+          {
+            "synthetic_case_index": 1,
+            "max_abs_difference": 7.152557373046875e-07,
+            "keras_top_label": "TOMATO_LEAF",
+            "tflite_top_label": "TOMATO_LEAF",
+            "keras_output": [
+              0.25136467814445496,
+              0.7486353516578674
+            ],
+            "tflite_output": [
+              0.25136396288871765,
+              0.7486360669136047
+            ]
+          },
+          {
+            "synthetic_case_index": 2,
+            "max_abs_difference": 4.76837158203125e-07,
+            "keras_top_label": "TOMATO_LEAF",
+            "tflite_top_label": "TOMATO_LEAF",
+            "keras_output": [
+              0.2770130932331085,
+              0.7229869365692139
+            ],
+            "tflite_output": [
+              0.27701351046562195,
+              0.7229864597320557
+            ]
+          },
+          {
+            "synthetic_case_index": 3,
+            "max_abs_difference": 1.7881393432617188e-07,
+            "keras_top_label": "NON_TOMATO_LEAF",
+            "tflite_top_label": "NON_TOMATO_LEAF",
+            "keras_output": [
+              0.7053202986717224,
+              0.2946797013282776
+            ],
+            "tflite_output": [
+              0.7053201198577881,
+              0.29467982053756714
+            ]
+          },
+          {
+            "synthetic_case_index": 4,
+            "max_abs_difference": 1.1920928955078125e-07,
+            "keras_top_label": "NON_TOMATO_LEAF",
+            "tflite_top_label": "NON_TOMATO_LEAF",
+            "keras_output": [
+              0.9499540328979492,
+              0.05004598945379257
+            ],
+            "tflite_output": [
+              0.9499539136886597,
+              0.05004607513546944
+            ]
+          },
+          {
+            "synthetic_case_index": 5,
+            "max_abs_difference": 6.556510925292969e-07,
+            "keras_top_label": "TOMATO_LEAF",
+            "tflite_top_label": "TOMATO_LEAF",
+            "keras_output": [
+              0.16034485399723053,
+              0.8396551012992859
+            ],
+            "tflite_output": [
+              0.16034424304962158,
+              0.8396557569503784
+            ]
+          },
+          {
+            "synthetic_case_index": 6,
+            "max_abs_difference": 4.917383193969727e-07,
+            "keras_top_label": "TOMATO_LEAF",
+            "tflite_top_label": "TOMATO_LEAF",
+            "keras_output": [
+              0.18792909383773804,
+              0.812070906162262
+            ],
+            "tflite_output": [
+              0.18792860209941864,
+              0.8120713829994202
+            ]
+          },
+          {
+            "synthetic_case_index": 7,
+            "max_abs_difference": 9.5367431640625e-07,
+            "keras_top_label": "TOMATO_LEAF",
+            "tflite_top_label": "TOMATO_LEAF",
+            "keras_output": [
+              0.1514926254749298,
+              0.8485074043273926
+            ],
+            "tflite_output": [
+              0.1514916718006134,
+              0.848508358001709
+            ]
+          }
+        ]
+      }
+    },
+    "B_10_CLASS_DISEASE": {
+      "selected_development_phase": "fine",
+      "checkpoint_sha256": "f243e03ac6032f3be4dc2038d7539b46309138f58747e9c8632310f7a45c956f",
+      "training_report_sha256": "5e6df6e1a9efcd9246bf129e0c7f6b56f29c40f86b0c45c1f06205ed1da1e6d4",
+      "dev_metrics_FROM_TRAINING_REPORT": {
+        "n": 965,
+        "accuracy": 0.8787564766839379,
+        "macro_f1": 0.8177135008255,
+        "late_blight_recall": 0.9090909090909091,
+        "late_blight_missed": 28,
+        "false_late_blight_from_other_classes": 15,
+        "classes": [
+          {
+            "class": "Healthy",
+            "support": 270,
+            "precision": 0.903448275862069,
+            "recall": 0.9703703703703703,
+            "f1": 0.9357142857142857,
+            "false_negatives": 8
+          },
+          {
+            "class": "Late Blight",
+            "support": 308,
+            "precision": 0.9491525423728814,
+            "recall": 0.9090909090909091,
+            "f1": 0.9286898839137645,
+            "false_negatives": 28
+          },
+          {
+            "class": "Early Blight",
+            "support": 137,
+            "precision": 0.8879310344827587,
+            "recall": 0.7518248175182481,
+            "f1": 0.8142292490118578,
+            "false_negatives": 34
+          },
+          {
+            "class": "Bacterial Spot",
+            "support": 28,
+            "precision": 0.8260869565217391,
+            "recall": 0.6785714285714286,
+            "f1": 0.7450980392156864,
+            "false_negatives": 9
+          },
+          {
+            "class": "Septoria Leaf Spot",
+            "support": 50,
+            "precision": 0.6779661016949152,
+            "recall": 0.8,
+            "f1": 0.7339449541284404,
+            "false_negatives": 10
+          },
+          {
+            "class": "Leaf Mold",
+            "support": 50,
+            "precision": 0.86,
+            "recall": 0.86,
+            "f1": 0.8599999999999999,
+            "false_negatives": 7
+          },
+          {
+            "class": "Target Spot",
+            "support": 28,
+            "precision": 0.6896551724137931,
+            "recall": 0.7142857142857143,
+            "f1": 0.7017543859649122,
+            "false_negatives": 8
+          },
+          {
+            "class": "Tomato Yellow Leaf Curl Virus",
+            "support": 38,
+            "precision": 0.7906976744186046,
+            "recall": 0.8947368421052632,
+            "f1": 0.8395061728395061,
+            "false_negatives": 4
+          },
+          {
+            "class": "Tomato Mosaic Virus",
+            "support": 28,
+            "precision": 0.8387096774193549,
+            "recall": 0.9285714285714286,
+            "f1": 0.8813559322033899,
+            "false_negatives": 2
+          },
+          {
+            "class": "Spider Mites",
+            "support": 28,
+            "precision": 0.7241379310344828,
+            "recall": 0.75,
+            "f1": 0.736842105263158,
+            "false_negatives": 7
+          }
+        ],
+        "confusion_matrix_true_rows_predicted_cols": [
+          [
+            262,
+            1,
+            1,
+            0,
+            2,
+            2,
+            0,
+            2,
+            0,
+            0
+          ],
+          [
+            6,
+            280,
+            10,
+            2,
+            2,
+            0,
+            3,
+            1,
+            3,
+            1
+          ],
+          [
+            5,
+            11,
+            103,
+            0,
+            7,
+            3,
+            1,
+            4,
+            1,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            19,
+            7,
+            0,
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            1,
+            2,
+            0,
+            40,
+            0,
+            2,
+            2,
+            0,
+            0
+          ],
+          [
+            0,
+            2,
+            0,
+            1,
+            1,
+            43,
+            0,
+            0,
+            1,
+            2
+          ],
+          [
+            5,
+            0,
+            0,
+            1,
+            0,
+            0,
+            20,
+            0,
+            0,
+            2
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            34,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            26,
+            0
+          ],
+          [
+            6,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            21
+          ]
+        ]
+      },
+      "tflite_filename": "blightscan_v4_model_b_10class_disease_fp32.tflite",
+      "tflite_size_bytes": 4063592,
+      "tflite_sha256": "5de1f6b2a46780fe81ede4cfec0cedc5f152e235d723cabb95fa72b91387f7e0",
+      "converter": "from_keras_model",
+      "labels_index_order": [
+        "Healthy",
+        "Late Blight",
+        "Early Blight",
+        "Bacterial Spot",
+        "Septoria Leaf Spot",
+        "Leaf Mold",
+        "Target Spot",
+        "Tomato Yellow Leaf Curl Virus",
+        "Tomato Mosaic Virus",
+        "Spider Mites"
+      ],
+      "numerical_parity": {
+        "checked_synthetic_inputs": 8,
+        "max_abs_difference": 6.67572021484375e-06,
+        "tolerance": 0.01,
+        "input_shape": [
+          1,
+          224,
+          224,
+          3
+        ],
+        "input_dtype": "float32",
+        "output_shape": [
+          1,
+          10
+        ],
+        "output_dtype": "float32",
+        "cases": [
+          {
+            "synthetic_case_index": 0,
+            "max_abs_difference": 1.3131648302078247e-07,
+            "keras_top_label": "Late Blight",
+            "tflite_top_label": "Late Blight",
+            "keras_output": [
+              0.008043615147471428,
+              0.9806893467903137,
+              0.009868890047073364,
+              4.811162580153905e-05,
+              3.730087337316945e-05,
+              0.00029274512780830264,
+              0.00010466318781254813,
+              0.00010986655252054334,
+              0.0005853766342625022,
+              0.00022016488946974277
+            ],
+            "tflite_output": [
+              0.008043483830988407,
+              0.9806893467903137,
+              0.009868970140814781,
+              4.8110792704392225e-05,
+              3.7299945688573644e-05,
+              0.000292737822746858,
+              0.00010466187086421996,
+              0.00010986173583660275,
+              0.000585367379244417,
+              0.00022016027651261538
+            ]
+          },
+          {
+            "synthetic_case_index": 1,
+            "max_abs_difference": 6.67572021484375e-06,
+            "keras_top_label": "Late Blight",
+            "tflite_top_label": "Late Blight",
+            "keras_output": [
+              0.1604759395122528,
+              0.7796199917793274,
+              0.016670646145939827,
+              0.002113053109496832,
+              0.001032533124089241,
+              0.008177339099347591,
+              0.0008936809026636183,
+              0.01086149737238884,
+              0.013170341961085796,
+              0.006985043175518513
+            ],
+            "tflite_output": [
+              0.16047774255275726,
+              0.7796133160591125,
+              0.01667165756225586,
+              0.0021132677793502808,
+              0.0010326567571610212,
+              0.008178053423762321,
+              0.0008937792736105621,
+              0.010862636379897594,
+              0.01317147072404623,
+              0.006985456217080355
+            ]
+          },
+          {
+            "synthetic_case_index": 2,
+            "max_abs_difference": 4.231929779052734e-06,
+            "keras_top_label": "Healthy",
+            "tflite_top_label": "Healthy",
+            "keras_output": [
+              0.6050770282745361,
+              0.26813068985939026,
+              0.05608591064810753,
+              0.002034172648563981,
+              0.0009364254656247795,
+              0.008927240036427975,
+              0.0027366101276129484,
+              0.012945258989930153,
+              0.028822802007198334,
+              0.014303765259683132
+            ],
+            "tflite_output": [
+              0.6050727963447571,
+              0.26813387870788574,
+              0.05608639121055603,
+              0.002034166594967246,
+              0.0009364308789372444,
+              0.008927373215556145,
+              0.002736645517870784,
+              0.012945380993187428,
+              0.0288230013102293,
+              0.014304017648100853
+            ]
+          },
+          {
+            "synthetic_case_index": 3,
+            "max_abs_difference": 3.5762786865234375e-07,
+            "keras_top_label": "Late Blight",
+            "tflite_top_label": "Late Blight",
+            "keras_output": [
+              0.037881750613451004,
+              0.9547135829925537,
+              0.0003968832897953689,
+              2.8621552701224573e-05,
+              8.029494347283617e-05,
+              0.005492267664521933,
+              4.778572474606335e-06,
+              0.000955760246142745,
+              7.202913548098877e-05,
+              0.0003740250540431589
+            ],
+            "tflite_output": [
+              0.037882041186094284,
+              0.9547132253646851,
+              0.0003968865203205496,
+              2.862186920538079e-05,
+              8.029591117519885e-05,
+              0.005492282100021839,
+              4.778571565111633e-06,
+              0.0009557849261909723,
+              7.203034328995273e-05,
+              0.0003740274114534259
+            ]
+          },
+          {
+            "synthetic_case_index": 4,
+            "max_abs_difference": 1.7881393432617188e-07,
+            "keras_top_label": "Leaf Mold",
+            "tflite_top_label": "Leaf Mold",
+            "keras_output": [
+              0.011409581638872623,
+              0.001198478857986629,
+              0.013183009810745716,
+              1.4034530067874584e-05,
+              0.02638881281018257,
+              0.9110137224197388,
+              2.9947243092465214e-05,
+              0.03666279837489128,
+              5.123361916048452e-05,
+              4.835100480704568e-05
+            ],
+            "tflite_output": [
+              0.011409550905227661,
+              0.0011984648881480098,
+              0.013183032162487507,
+              1.4034648302185815e-05,
+              0.02638891153037548,
+              0.9110135436058044,
+              2.9947121220175177e-05,
+              0.03666293993592262,
+              5.1233851991128176e-05,
+              4.835052459384315e-05
+            ]
+          },
+          {
+            "synthetic_case_index": 5,
+            "max_abs_difference": 5.960464477539062e-07,
+            "keras_top_label": "Septoria Leaf Spot",
+            "tflite_top_label": "Septoria Leaf Spot",
+            "keras_output": [
+              0.0356641449034214,
+              2.33538758038776e-05,
+              0.004562759771943092,
+              0.0002615795820020139,
+              0.9092292189598083,
+              0.000775716791395098,
+              0.000142787626828067,
+              0.03058180771768093,
+              0.018631642684340477,
+              0.00012692977907136083
+            ],
+            "tflite_output": [
+              0.035664431750774384,
+              2.3353990400210023e-05,
+              0.004562756512314081,
+              0.000261580862570554,
+              0.9092286229133606,
+              0.0007757213898003101,
+              0.00014278876187745482,
+              0.030581844970583916,
+              0.018631966784596443,
+              0.00012693101598415524
+            ]
+          },
+          {
+            "synthetic_case_index": 6,
+            "max_abs_difference": 4.172325134277344e-07,
+            "keras_top_label": "Septoria Leaf Spot",
+            "tflite_top_label": "Septoria Leaf Spot",
+            "keras_output": [
+              0.020259717479348183,
+              1.0780659977172036e-05,
+              0.004088443238288164,
+              0.00014037232904229313,
+              0.9403952956199646,
+              0.0005158341373316944,
+              7.518220081692562e-05,
+              0.024552710354328156,
+              0.009907837957143784,
+              5.3926956752547994e-05
+            ],
+            "tflite_output": [
+              0.020259777083992958,
+              1.078077002603095e-05,
+              0.004088456276804209,
+              0.00014037266373634338,
+              0.9403948783874512,
+              0.0005158387939445674,
+              7.518245547544211e-05,
+              0.024552838876843452,
+              0.009907971136271954,
+              5.3927393310004845e-05
+            ]
+          },
+          {
+            "synthetic_case_index": 7,
+            "max_abs_difference": 1.1920928955078125e-06,
+            "keras_top_label": "Septoria Leaf Spot",
+            "tflite_top_label": "Septoria Leaf Spot",
+            "keras_output": [
+              0.11086684465408325,
+              2.999056232511066e-05,
+              0.003946955781430006,
+              0.0003935272397939116,
+              0.8399376273155212,
+              0.0007296791300177574,
+              0.0003617499314714223,
+              0.018876129761338234,
+              0.024638399481773376,
+              0.0002191932435380295
+            ],
+            "tflite_output": [
+              0.11086738109588623,
+              2.999097887368407e-05,
+              0.003946991171687841,
+              0.0003935307904612273,
+              0.8399364352226257,
+              0.0007296918774954975,
+              0.00036175287095829844,
+              0.018876226618885994,
+              0.024638880044221878,
+              0.00021919669234193861
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

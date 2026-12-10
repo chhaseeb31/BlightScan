@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0+4 - December 10, 2026
+
+
+- Add a V4 dual-model scanner behind `BLIGHTSCAN_V4`. V3 remains the default.
+- Validate the V4 model checksums and tensor contracts. Gate leaf identity before running the ten-class disease classifier.
+- Record Flutter tests, APK build blockers, and pending Android device checks in `BlightScan_V4_10_Integration_Test_Report.md`.
+
 ## 1.1.1+3 - December 10, 2026
 
 
